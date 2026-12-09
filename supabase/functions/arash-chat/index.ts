@@ -146,7 +146,7 @@ ${memoryText || "هنوز حافظه‌ای ثبت نشده است."}`;
 
     const cloudflareResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1/chat/completions`, {
       method: "POST",
-      headers: { "Authorization": `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
+      headers: { "Authorization": `Bearer ${cloudflareApiToken}`, "cf-aig-gateway-id": "default", "Content-Type": "application/json" },
       body: JSON.stringify({ model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", messages, temperature: 0.7, max_tokens: 1200 }),
     });
 
