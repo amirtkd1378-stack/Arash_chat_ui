@@ -151,8 +151,9 @@ ${memoryText || "هنوز حافظه‌ای ثبت نشده است."}`;
     });
 
     if (!cloudflareResponse.ok) {
-      console.error("Cloudflare Workers AI request failed", cloudflareResponse.status);
-      return reply({ error: "سرویس هوش مصنوعی Cloudflare پاسخ نداد؛ دسترسی حساب یا تنظیمات اتصال را بررسی می‌کنیم.", conversation_id: conversationId }, 502);
+      const cloudflareErrorBody = (await cloudflareResponse.text()).slice(0, 2000);
+      console.error("Cloudflare Workers AI request failed", JSON.stringify({ status: cloudflareResponse.status, body: cloudflareErrorBody, account_id_present: Boolean(cloudflareAccountId), token_present: Boolean(cloudflareApiToken) }));
+      return reply({ error: "Cloudflare درخواست را رد کرد؛ جزئیات فنی برای تشخیص در گزارش سرور ثبت شد.", cloudflare_status: cloudflareResponse.status, conversation_id: conversationId }, 502);
     }
 
     const completion = await cloudflareResponse.json();
