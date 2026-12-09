@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
         if (!raw) return undefined;
         try { return JSON.parse(raw).default as string | undefined; } catch { return undefined; }
       })();
-    const groqKey = Deno.env.get("Qroq") ?? Deno.env.get("GROQ_API_KEY");
+    const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+    const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
 
     if (!supabaseUrl || !anonKey || !serviceKey) {
       return reply({ error: "تنظیمات سرور کامل نیست." }, 503);
@@ -80,7 +81,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action !== "send") return reply({ error: "درخواست ناشناخته است." }, 400);
-    if (!groqKey) return reply({ error: "کلید مدل زبانی در سرور تنظیم نشده است." }, 503);
+    if (!cloudflareAccountId || !cloudflareApiToken) {
+      return reply({ error: "اتصال Cloudflare هنوز در تنظیمات امن سرور کامل نشده است." }, 503);
+    }
 
     const message = typeof body.message === "string" ? body.message.trim() : "";
     const requestedConversationId = typeof body.conversation_id === "string" ? body.conversation_id : null;
@@ -141,29 +144,29 @@ ${memoryText || "هنوز حافظه‌ای ثبت نشده است."}`;
       .insert({ conversation_id: conversationId, role: "user", content: message, sequence_no: nextSeq, metadata: {} });
     if (saveUserError) throw saveUserError;
 
-    const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const cloudflareResponse = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1/chat/completions`, {
       method: "POST",
-      headers: { "Authorization": `Bearer ${groqKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "openai/gpt-oss-20b", messages, temperature: 0.7, max_tokens: 1200 }),
+      headers: { "Authorization": `Bearer ${cloudflareApiToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", messages, temperature: 0.7, max_tokens: 1200 }),
     });
 
-    if (!groqResponse.ok) {
-      console.error("Groq request failed", groqResponse.status);
-      return reply({ error: "سرویس مدل زبانی پاسخ نداد؛ تنظیمات مدل یا محدودیت حساب را بررسی می‌کنیم.", conversation_id: conversationId }, 502);
+    if (!cloudflareResponse.ok) {
+      console.error("Cloudflare Workers AI request failed", cloudflareResponse.status);
+      return reply({ error: "سرویس هوش مصنوعی Cloudflare پاسخ نداد؛ دسترسی حساب یا تنظیمات اتصال را بررسی می‌کنیم.", conversation_id: conversationId }, 502);
     }
 
-    const completion = await groqResponse.json();
+    const completion = await cloudflareResponse.json();
     const answer = completion.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) throw new Error("Empty model response");
 
     const { error: saveAssistantError } = await admin.from("arash_conversation_messages")
-      .insert({ conversation_id: conversationId, role: "assistant", content: answer, sequence_no: nextSeq + 1, metadata: { provider: "groq", model: "openai/gpt-oss-20b" } });
+      .insert({ conversation_id: conversationId, role: "assistant", content: answer, sequence_no: nextSeq + 1, metadata: { provider: "cloudflare-workers-ai", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" } });
     if (saveAssistantError) throw saveAssistantError;
 
     await admin.from("arash_conversations").update({ updated_at: new Date().toISOString() })
       .eq("id", conversationId).eq("user_id", user.id);
 
-    return reply({ answer, conversation_id: conversationId, model: "openai/gpt-oss-20b", memory_records_used: memories?.length ?? 0 });
+    return reply({ answer, conversation_id: conversationId, model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", provider: "cloudflare-workers-ai", memory_records_used: memories?.length ?? 0 });
   } catch (error) {
     console.error("arash-chat error", error instanceof Error ? error.message : "unknown");
     return reply({ error: "خطای داخلی در موتور آرش رخ داد." }, 500);
