@@ -32,8 +32,8 @@ Deno.serve(async (req: Request) => {
         if (!raw) return undefined;
         try { return JSON.parse(raw).default as string | undefined; } catch { return undefined; }
       })();
-    const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
-    const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
+    const cloudflareAccountId = Deno.env.get("cloudflare_account_id");
+    const cloudflareApiToken = Deno.env.get("cloudflare_api_token");
 
     if (!supabaseUrl || !anonKey || !serviceKey) {
       return reply({ error: "تنظیمات سرور کامل نیست." }, 503);
