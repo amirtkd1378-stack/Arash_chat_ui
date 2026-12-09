@@ -4,7 +4,7 @@
 
 ## اجرای نسخه میزبانی‌شده
 
-https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-chat-ui
+https://amirtkd1378-stack.github.io/Arash_chat_ui/
 
 ## ساختار
 
@@ -14,4 +14,4 @@ https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-chat-ui
 
 ## امنیت
 
-کلیدهای محرمانه مانند Groq API key و Supabase service role key نباید در مخزن یا کد سمت مرورگر قرار بگیرند. رابط از publishable key استفاده می‌کند و موتور گفتگو به نشست معتبر کاربر نیاز دارد.
+کلیدهای محرمانه مانند Cloudflare API Token و Supabase service role key نباید در مخزن یا کد سمت مرورگر قرار بگیرند. رابط از publishable key استفاده می‌کند و موتور گفتگو به نشست معتبر کاربر نیاز دارد. توکن Cloudflare فقط باید در Secrets سمت سرور Supabase نگهداری شود.
