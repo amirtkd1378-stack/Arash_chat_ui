@@ -47,22 +47,7 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="send">ارسال پیام</button>
 <p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
 </section>
-<section class="panel" id="marketpanel" hidden>
-<h2 style="font-size:18px;margin:0 0 8px">میز کار بازار و معامله آزمایشی</h2>
-<p class="small">داده عمومی بازار؛ فقط اسپات و پول مجازی. هیچ سفارش واقعی ارسال نمی‌شود. حد ضرر و حد سود فقط هنگام اجرای تحلیل بررسی می‌شوند؛ پایش شبانه‌روزی هنوز فعال نیست.</p>
-<input id="marketSymbol" type="text" value="BTCUSDT" maxlength="16" placeholder="نماد معاملاتی مثل BTCUSDT">
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-<button id="marketAnalyze" type="button">تحلیل ۹ تایم‌فریم</button>
-<button id="fullAssetResearch" type="button" style="grid-column:1/-1">پژوهش کامل: فاندامنتال + تکنیکال + ایردراپ</button>
-<button id="paperOpen" type="button">باز کردن معامله مجازی</button>
-<button id="paperClose" type="button">بستن معامله مجازی</button>
-<button id="paperAccount" type="button">موجودی حساب مجازی</button>
-<button id="paperTrades" type="button">تاریخچه معاملات آزمایشی</button>
-<button id="paperPerformance" type="button">کارنامه و آمار عملکرد</button>
-</div>
-<div id="marketStatus" class="small" role="status">برای شروع، نماد را وارد و تحلیل را اجرا کن.</div>
-<pre id="marketOutput" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f8fafc;padding:12px;border-radius:10px;font-size:12px"></pre>
-</section>
+
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -92,7 +77,6 @@ function showSession(session){
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes;
- $('marketpanel').hidden=!yes;
  if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
 $('emailMode').onclick=()=>{$('emailForm').hidden=false;$('guestForm').hidden=true;status('ایمیل و رمز حسابت را وارد کن.');};
