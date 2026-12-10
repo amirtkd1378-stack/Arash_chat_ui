@@ -1,6 +1,8 @@
 name: Arash agent core tests
 
 on:
+  push:
+    branches: ["feature/arash-nine-capabilities"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
