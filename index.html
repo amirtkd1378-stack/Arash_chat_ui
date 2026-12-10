@@ -13,7 +13,7 @@ button{background:#2457c5;color:white;border:0;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;background:#f8fafc;border-radius:12px;padding:12px}
 .msg{white-space:pre-wrap;line-height:1.8;padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.msg a{color:#174ea6;text-decoration:underline;overflow-wrap:anywhere}
 .user{background:#e2edff;margin-right:auto}.bot{background:#e8f5ed;margin-left:auto}
-.small{font-size:12px;color:#667085}#status{min-height:24px;color:#2457c5}
+.small{font-size:12px;color:#667085}#status{min-height:24px;color:#2457c5}#photoPreview{max-width:100%;max-height:220px;border-radius:12px;display:block;margin:8px 0}
 </style>
 </head><body><main>
 <section class="panel"><h1>آرش</h1><p>برای ادامه وارد حساب خودت شو یا یک حساب جدید بساز.</p>
@@ -49,6 +49,14 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 </div>
 <div id="chat" aria-live="polite"></div>
 <textarea id="message" rows="3" placeholder="پیامت را برای آرش بنویس..."></textarea>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+ <label for="foodPhoto" style="font-weight:bold;color:#2457c5">📷 عکس غذا برای تحلیل تغذیه</label>
+ <input id="foodPhoto" type="file" accept="image/*" capture="environment" style="flex:1;min-width:190px">
+</div>
+<div id="photoPreviewWrap" hidden>
+ <img id="photoPreview" alt="پیش‌نمایش عکس غذا">
+ <button id="removeFoodPhoto" type="button" style="background:#e8edf5;color:#243247;border:1px solid #cbd5e1">حذف عکس</button>
+</div>
 <button id="send">ارسال پیام</button>
 <p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
 </section>
@@ -161,6 +169,50 @@ $('register').onclick=async()=>{
 };
 $('logout').onclick=async()=>{await supabase.auth.signOut();currentConversationId=null;$('chat').replaceChildren();$('conversationList').replaceChildren();showSession(null);status('از حساب خارج شدی.');};
 let currentConversationId=null;
+let selectedFoodImage="";
+function clearFoodPhoto(){
+ selectedFoodImage="";
+ $('foodPhoto').value="";
+ $('photoPreview').removeAttribute('src');
+ $('photoPreviewWrap').hidden=true;
+}
+function compressFoodPhoto(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||!file.type.startsWith('image/')){reject(new Error('فایل انتخاب‌شده تصویر نیست.'));return;}
+  if(file.size>15*1024*1024){reject(new Error('عکس اولیه خیلی حجیم است؛ یک عکس کوچک‌تر انتخاب کن.'));return;}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+   const maxSide=1280,scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   const ctx=canvas.getContext('2d');
+   if(!ctx){URL.revokeObjectURL(url);reject(new Error('آماده‌سازی عکس در این مرورگر ممکن نشد.'));return;}
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   URL.revokeObjectURL(url);
+   canvas.toBlob(blob=>{
+    if(!blob){reject(new Error('فشرده‌سازی عکس ناموفق بود.'));return;}
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(new Error('خواندن عکس ناموفق بود.'));
+    reader.readAsDataURL(blob);
+   },'image/jpeg',0.78);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('باز کردن عکس ناموفق بود.'));};
+  img.src=url;
+ });
+}
+$('foodPhoto').onchange=async()=>{
+ const file=$('foodPhoto').files?.[0];if(!file)return;
+ status('در حال آماده‌سازی عکس غذا...');
+ try{
+  selectedFoodImage=await compressFoodPhoto(file);
+  $('photoPreview').src=selectedFoodImage;
+  $('photoPreviewWrap').hidden=false;
+  status('عکس آماده است؛ می‌توانی همراهش توضیح هم بنویسی و ارسال کنی.');
+ }catch(e){clearFoodPhoto();status(e.message||'آماده‌سازی عکس ناموفق بود.');}
+};
+$('removeFoodPhoto').onclick=clearFoodPhoto;
 async function callArash(payload){
  const {data,error}=await supabase.functions.invoke('arash-chat',{body:payload});
  if(error)throw error;
@@ -238,16 +290,21 @@ async function activateSession(session){
  }
 }
 $('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
-$('newChat').onclick=()=>{currentConversationId=null;$('conversationList').value='';$('chat').replaceChildren();status('گفتگوی تازه آماده است.');};
+$('newChat').onclick=()=>{currentConversationId=null;$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
 $('send').onclick=async()=>{
- const message=$('message').value.trim();if(!message)return;
- $('send').disabled=true;add(message,'user');$('message').value='';status('آرش در حال فکر کردن است...');
+ const message=$('message').value.trim(),imageData=selectedFoodImage;
+ if(!message&&!imageData)return;
+ $('send').disabled=true;
+ add(imageData?(message?message+'\\n':'')+'📷 تصویر غذا برای تحلیل ارسال شد.':message,'user');
+ $('message').value='';status(imageData?'آرش در حال بررسی تصویر و محاسبه تقریبی ارزش غذایی است...':'آرش در حال فکر کردن است...');
  try{
   const payload={message};
+  if(imageData)payload.image_data=imageData;
   if(currentConversationId)payload.conversation_id=currentConversationId;
   const data=await callArash(payload);
   currentConversationId=data.conversation_id||currentConversationId;
   add(data.answer,'bot');
+  clearFoodPhoto();
   await loadConversations();
   $('conversationList').value=currentConversationId||'';
   status('پاسخ دریافت شد و در همین گفتگو ذخیره شد.');
