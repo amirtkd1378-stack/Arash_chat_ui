@@ -47,7 +47,7 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="send">ارسال پیام</button>
 <p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
 </section>
-<section class="panel" id="marketpanel">
+<section class="panel" id="marketpanel" hidden>
 <h2 style="font-size:18px;margin:0 0 8px">میز کار بازار و معامله آزمایشی</h2>
 <p class="small">داده عمومی بازار؛ فقط اسپات و پول مجازی. هیچ سفارش واقعی ارسال نمی‌شود.</p>
 <input id="marketSymbol" type="text" value="BTCUSDT" maxlength="16" placeholder="نماد معاملاتی مثل BTCUSDT">
@@ -90,6 +90,7 @@ function showSession(session){
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes;
+ $('marketpanel').hidden=!yes;
  if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
 $('emailMode').onclick=()=>{$('emailForm').hidden=false;$('guestForm').hidden=true;status('ایمیل و رمز حسابت را وارد کن.');};
