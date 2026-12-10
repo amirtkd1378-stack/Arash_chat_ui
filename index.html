@@ -295,7 +295,7 @@ $('send').onclick=async()=>{
  const message=$('message').value.trim(),imageData=selectedFoodImage;
  if(!message&&!imageData)return;
  $('send').disabled=true;
- add(imageData?(message?message+'\\n':'')+'📷 تصویر غذا برای تحلیل ارسال شد.':message,'user');
+ add(imageData?(message?message+'\n':'')+'📷 تصویر غذا برای تحلیل ارسال شد.':message,'user');
  $('message').value='';status(imageData?'آرش در حال بررسی تصویر و محاسبه تقریبی ارزش غذایی است...':'آرش در حال فکر کردن است...');
  try{
   const payload={message};
