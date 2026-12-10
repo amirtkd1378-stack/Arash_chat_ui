@@ -40,13 +40,13 @@ export interface ModelResult {
 export type ModelRunner = (request: ModelRequest) => Promise<ModelResult>;
 
 const PATTERNS = {
-  coding: /(?:\\b(code|coding|debug|typescript|javascript|python|sql|api)\\b|برنامه.?نویسی|کد|باگ|خطایابی|دیباگ|سورس)/iu,
-  research: /(?:\\b(research|sources|verify|latest|fact.?check)\\b|پژوهش|منبع|راستی.?آزمایی|به.?روز|مقایسه.?منابع)/iu,
-  vision: /(?:\\b(image|photo|picture)\\b|عکس|تصویر|نمودار تصویری)/iu,
-  specialist: /(?:\\b(specialist|expert|lesson|curriculum)\\b|آموزش تخصصی|متخصص|درس|آزمون|تدریس)/iu,
-  project: /(?:\\b(project|milestone|task|mission)\\b|پروژه|وظیفه|مأموریت|مرحله|پیگیری)/iu,
-  execution: /(?:\\b(run|execute|deploy|send|delete|publish)\\b|اجرا کن|منتشر کن|حذف کن|ارسال کن|تغییر بده)/iu,
-  high: /(?:\\b(architecture|production|security|critical|complex)\\b|معماری|امنیت|حساس|پیچیده|طراحی کامل|از صفر تا صد)/iu,
+  coding: /(?:\b(code|coding|debug|typescript|javascript|python|sql|api)\b|برنامه.?نویسی|کد|باگ|خطایابی|دیباگ|سورس)/iu,
+  research: /(?:\b(research|sources|verify|latest|fact.?check)\b|پژوهش|منبع|راستی.?آزمایی|به.?روز|مقایسه.?منابع)/iu,
+  vision: /(?:\b(image|photo|picture)\b|عکس|تصویر|نمودار تصویری)/iu,
+  specialist: /(?:\b(specialist|expert|lesson|curriculum)\b|آموزش تخصصی|متخصص|درس|آزمون|تدریس)/iu,
+  project: /(?:\b(project|milestone|task|mission)\b|پروژه|وظیفه|مأموریت|مرحله|پیگیری)/iu,
+  execution: /(?:\b(run|execute|deploy|send|delete|publish)\b|اجرا کن|منتشر کن|حذف کن|ارسال کن|تغییر بده)/iu,
+  high: /(?:\b(architecture|production|security|critical|complex)\b|معماری|امنیت|حساس|پیچیده|طراحی کامل|از صفر تا صد)/iu,
 };
 
 export function classifyTask(message: string): AgentPlan {
