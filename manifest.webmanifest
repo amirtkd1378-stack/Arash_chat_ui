@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "آرش | همراه هوشمند پارسی",
+  "short_name": "آرش",
+  "description": "همراه هوشمند پارسی؛ پیوند انسان و هوش مصنوعی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#050812",
+  "theme_color": "#070b18",
+  "icons": [
+    {
+      "src": "./icons/arash-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
