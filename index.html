@@ -23,9 +23,15 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="guestMode" type="button">ایمیل ندارم</button>
 </div>
 <div id="emailForm">
-<input id="email" type="email" placeholder="ایمیل حساب" autocomplete="username">
-<input id="password" type="password" placeholder="رمز عبور" autocomplete="current-password">
+<div style="display:flex;gap:8px">
+<button id="loginMode" type="button" style="background:#2457c5">ورود</button>
+<button id="registerMode" type="button" style="background:#e8edf5;color:#243247">ثبت‌نام</button>
+</div>
+<input id="email" type="email" placeholder="ایمیل" autocomplete="username">
+<input id="password" type="password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" autocomplete="current-password">
 <button id="login" type="button">ورود با ایمیل</button>
+<button id="register" type="button" hidden>ساخت حساب جدید</button>
+<p class="small" id="emailHelp">اگر قبلاً حساب ساخته‌ای، وارد شو؛ در غیر این صورت ثبت‌نام کن.</p>
 </div>
 <div id="guestForm" hidden>
 <p>برای هر مهمان یک حساب جداگانه و حافظهٔ مستقل ساخته می‌شود.</p>
@@ -81,6 +87,24 @@ function showSession(session){
 }
 $('emailMode').onclick=()=>{$('emailForm').hidden=false;$('guestForm').hidden=true;status('ایمیل و رمز حسابت را وارد کن.');};
 $('guestMode').onclick=()=>{$('emailForm').hidden=true;$('guestForm').hidden=false;status('ورود مهمان را انتخاب کن.');};
+let emailAuthMode='login';
+function setEmailAuthMode(mode){
+ emailAuthMode=mode;
+ const registering=mode==='register';
+ $('login').hidden=registering;
+ $('register').hidden=!registering;
+ $('loginMode').style.background=registering?'#e8edf5':'#2457c5';
+ $('loginMode').style.color=registering?'#243247':'white';
+ $('registerMode').style.background=registering?'#2457c5':'#e8edf5';
+ $('registerMode').style.color=registering?'white':'#243247';
+ $('password').autocomplete=registering?'new-password':'current-password';
+ $('emailHelp').textContent=registering
+  ? 'با ایمیل معتبر و رمز حداقل ۶ کاراکتری حساب بساز. اگر تأیید ایمیل فعال باشد، لینک تأیید برایت ارسال می‌شود.'
+  : 'اگر قبلاً حساب ساخته‌ای، ایمیل و رمز عبورت را وارد کن.';
+ status(registering?'فرم ساخت حساب جدید آماده است.':'فرم ورود آماده است.');
+}
+$('loginMode').onclick=()=>setEmailAuthMode('login');
+$('registerMode').onclick=()=>setEmailAuthMode('register');
 $('login').onclick=async()=>{
  const email=$('email').value.trim(),password=$('password').value;
  if(!email||!password){status('ایمیل و رمز عبور را وارد کن.');return;}
@@ -91,6 +115,23 @@ $('login').onclick=async()=>{
   await activateSession(data.session);status('ورود موفق بود. گفتگوهای قبلی بارگذاری شدند.');
  }catch(e){status('ورود ناموفق: '+(e.message||'خطای نامشخص'));}
  finally{$('login').disabled=false;}
+};
+$('register').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){status('ایمیل و رمز عبور را وارد کن.');return;}
+ if(password.length<6){status('رمز عبور باید حداقل ۶ کاراکتر باشد.');return;}
+ $('register').disabled=true;status('در حال ساخت حساب...');
+ try{
+  const {data,error}=await supabase.auth.signUp({email,password});
+  if(error) throw error;
+  if(data.session){
+   await activateSession(data.session);
+   status('حساب ساخته شد و ورود موفق بود. خوش آمدی!');
+  }else{
+   status('حساب ساخته شد. لطفاً ایمیلت را باز کن و لینک تأیید را بزن؛ سپس به همین صفحه برگرد و وارد شو.');
+  }
+ }catch(e){status('ثبت‌نام ناموفق: '+(e.message||'خطای نامشخص'));}
+ finally{$('register').disabled=false;}
 };
 $('guestLogin').onclick=async()=>{
  $('guestLogin').disabled=true;status('در حال ساخت حساب مهمان...');
