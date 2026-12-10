@@ -47,6 +47,20 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="send">ارسال پیام</button>
 <p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
 </section>
+<section class="panel" id="marketpanel">
+<h2 style="font-size:18px;margin:0 0 8px">میز کار بازار و معامله آزمایشی</h2>
+<p class="small">داده عمومی بازار؛ فقط اسپات و پول مجازی. هیچ سفارش واقعی ارسال نمی‌شود.</p>
+<input id="marketSymbol" type="text" value="BTCUSDT" maxlength="16" placeholder="نماد معاملاتی مثل BTCUSDT">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button id="marketAnalyze" type="button">تحلیل ۹ تایم‌فریم</button>
+<button id="paperOpen" type="button">باز کردن معامله مجازی</button>
+<button id="paperClose" type="button">بستن معامله مجازی</button>
+<button id="paperAccount" type="button">موجودی حساب مجازی</button>
+<button id="paperTrades" type="button" style="grid-column:1/-1">تاریخچه معاملات آزمایشی</button>
+</div>
+<div id="marketStatus" class="small" role="status">برای شروع، نماد را وارد و تحلیل را اجرا کن.</div>
+<pre id="marketOutput" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f8fafc;padding:12px;border-radius:10px;font-size:12px"></pre>
+</section>
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -203,6 +217,27 @@ $('send').onclick=async()=>{
  finally{$('send').disabled=false;}
 };
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
+async function callMarket(action){
+ const symbol=$('marketSymbol').value.trim().toUpperCase();
+ if(!symbol){$('marketStatus').textContent='نماد معاملاتی را وارد کن.';return;}
+ const ids=['marketAnalyze','paperOpen','paperClose','paperAccount','paperTrades'];
+ ids.forEach(id=>$(id).disabled=true);
+ $('marketStatus').textContent='در حال دریافت داده و اجرای درخواست...';
+ try{
+  const {data,error}=await supabase.functions.invoke('arash-market-engine',{body:{action,symbol}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  $('marketOutput').textContent=JSON.stringify(data,null,2);
+  if(action==='analyze')$('marketStatus').textContent='تحلیل بازار دریافت شد؛ تصمیم: '+(data.market?.decision||'نامشخص')+' — '+(data.market?.analyzedAt||'');
+  else $('marketStatus').textContent='درخواست انجام شد: '+action;
+ }catch(e){$('marketStatus').textContent='خطا: '+(e.message||'ارتباط برقرار نشد.');}
+ finally{ids.forEach(id=>$(id).disabled=false);}
+}
+$('marketAnalyze').onclick=()=>callMarket('analyze');
+$('paperOpen').onclick=()=>callMarket('open');
+$('paperClose').onclick=()=>callMarket('close');
+$('paperAccount').onclick=()=>callMarket('account');
+$('paperTrades').onclick=()=>callMarket('trades');
 const {data:{session}}=await supabase.auth.getSession();
 if(session){
  try{await activateSession(session);}catch(e){showSession(session);status('ورود انجام شد، اما بارگذاری گفتگوها خطا داشت: '+(e.message||'خطای نامشخص'));}
