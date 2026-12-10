@@ -16,13 +16,7 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 .small{font-size:12px;color:#667085}#status{min-height:24px;color:#2457c5}
 </style>
 </head><body><main>
-<section class="panel"><h1>آرش</h1><p>ورود با حسابی که در Supabase ساختی؛ سپس می‌توانی با آرش گفت‌وگو کنی.</p>
-<div id="auth">
-<input id="email" type="email" placeholder="ایمیل حساب Supabase" autocomplete="username">
-<input id="password" type="password" placeholder="رمز عبور" autocomplete="current-password">
-<button id="login">ورود</button>
-</div>
-<div id="signed" hidden><span id="who"></span><button id="logout" type="button">خروج از حساب</button></div>
+<section class="panel"><h1>آرش</h1><p>بدون ایمیل و رمز عبور؛ همین‌جا شروع به گفت‌وگو کن.</p>
 <div id="status" role="status"></div>
 </section>
 <section class="panel" id="chatpanel" hidden>
@@ -38,11 +32,21 @@ const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_pub
 const $=id=>document.getElementById(id);
 function status(t){$('status').textContent=t}
 function add(text,kind){const d=document.createElement('div');d.className='msg '+kind;d.textContent=text;$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight}
-function showSession(session){const yes=!!session;$('auth').hidden=yes;$('signed').hidden=!yes;$('chatpanel').hidden=!yes;if(session)$('who').textContent='وارد شدی: '+(session.user.email||'کاربر');}
-$('login').onclick=async()=>{status('در حال ورود...');const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){status('ورود ناموفق: '+error.message);return;}showSession(data.session);status('ورود موفق بود. به آرش خوش آمدی.');};
-$('logout').onclick=async()=>{await supabase.auth.signOut();showSession(null);$('chat').replaceChildren();status('از حساب خارج شدی.');};
+function showSession(session){$('chatpanel').hidden=!session;}
+async function startGuestSession(){
+ status('در حال آماده‌سازی گفت‌وگوی مهمان...');
+ let {data:{session},error}=await supabase.auth.getSession();
+ if(error) throw error;
+ if(!session){
+  const result=await supabase.auth.signInAnonymously();
+  if(result.error) throw result.error;
+  session=result.data.session;
+ }
+ showSession(session);
+ status('آماده‌ای؛ بدون ایمیل وارد شدی.');
+}
 $('send').onclick=async()=>{const message=$('message').value.trim();if(!message)return;$('send').disabled=true;add(message,'user');$('message').value='';status('آرش در حال فکر کردن است...');try{const {data,error}=await supabase.functions.invoke('arash-chat',{body:{message}});if(error)throw error;if(data?.error)throw new Error(data.error);add(data.answer,'bot');status('پاسخ دریافت شد.');}catch(e){status('خطا: '+(e.message||'ارتباط برقرار نشد.'));}finally{$('send').disabled=false;}};
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
-const {data:{session}}=await supabase.auth.getSession();showSession(session);
-supabase.auth.onAuthStateChange((_event,s)=>showSession(s));
+try{await startGuestSession();}catch(e){status('ورود مهمان فعال نیست یا موقتاً در دسترس نیست. '+(e.message||''));}
+supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
 </script></body></html>
