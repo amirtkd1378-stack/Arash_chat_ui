@@ -36,6 +36,12 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <div id="status" role="status"></div>
 </section>
 <section class="panel" id="chatpanel" hidden>
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+<select id="conversationList" aria-label="گفتگوهای قبلی" style="flex:1;font:inherit;border:1px solid #ccd5e1;border-radius:10px;padding:10px;min-width:0">
+<option value="">گفتگوی تازه</option>
+</select>
+<button id="newChat" type="button" style="width:auto;padding:10px 14px;white-space:nowrap">گفتگوی تازه</button>
+</div>
 <div id="chat" aria-live="polite"></div>
 <textarea id="message" rows="3" placeholder="پیامت را برای آرش بنویس..."></textarea>
 <button id="send">ارسال پیام</button>
@@ -64,7 +70,7 @@ $('login').onclick=async()=>{
  try{
   const {data,error}=await supabase.auth.signInWithPassword({email,password});
   if(error) throw error;
-  showSession(data.session);status('ورود موفق بود. به آرش خوش آمدی.');
+  await activateSession(data.session);status('ورود موفق بود. گفتگوهای قبلی بارگذاری شدند.');
  }catch(e){status('ورود ناموفق: '+(e.message||'خطای نامشخص'));}
  finally{$('login').disabled=false;}
 };
@@ -80,14 +86,73 @@ $('guestLogin').onclick=async()=>{
    if(result.error) throw result.error;
    active=result.data.session;
   }
-  showSession(active);status('ورود مهمان موفق بود. حافظه‌ات جداگانه نگهداری می‌شود.');
+  await activateSession(active);status('ورود مهمان موفق بود. گفتگوهای همین حساب بارگذاری شدند.');
  }catch(e){status('ورود مهمان ناموفق: '+(e.message||'خطای نامشخص'));}
  finally{$('guestLogin').disabled=false;}
 };
-$('logout').onclick=async()=>{await supabase.auth.signOut();showSession(null);$('chat').replaceChildren();status('از حساب خارج شدی.');};
-$('send').onclick=async()=>{const message=$('message').value.trim();if(!message)return;$('send').disabled=true;add(message,'user');$('message').value='';status('آرش در حال فکر کردن است...');try{const {data,error}=await supabase.functions.invoke('arash-chat',{body:{message}});if(error)throw error;if(data?.error)throw new Error(data.error);add(data.answer,'bot');status('پاسخ دریافت شد.');}catch(e){status('خطا: '+(e.message||'ارتباط برقرار نشد.'));}finally{$('send').disabled=false;}};
+$('logout').onclick=async()=>{await supabase.auth.signOut();currentConversationId=null;$('chat').replaceChildren();$('conversationList').replaceChildren();showSession(null);status('از حساب خارج شدی.');};
+let currentConversationId=null;
+async function callArash(payload){
+ const {data,error}=await supabase.functions.invoke('arash-chat',{body:payload});
+ if(error)throw error;
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+async function loadHistory(conversationId){
+ currentConversationId=conversationId;
+ $('chat').replaceChildren();
+ if(!conversationId)return;
+ status('در حال بارگذاری پیام‌های قبلی...');
+ const data=await callArash({action:'get_history',conversation_id:conversationId});
+ for(const m of (data.messages||[])) add(m.content,m.role==='assistant'?'bot':'user');
+ status('گفتگوی قبلی بارگذاری شد.');
+}
+async function loadConversations(){
+ const data=await callArash({action:'list_conversations'});
+ const list=$('conversationList');
+ const previous=currentConversationId;
+ list.replaceChildren();
+ const fresh=document.createElement('option');fresh.value='';fresh.textContent='گفتگوی تازه';list.append(fresh);
+ for(const conv of (data.conversations||[])){
+  const option=document.createElement('option');
+  option.value=conv.id;
+  option.textContent=(conv.title||'گفتگوی بدون عنوان').slice(0,70);
+  list.append(option);
+ }
+ const target=(data.conversations||[]).find(x=>x.id===previous)?.id||(data.conversations||[])[0]?.id||null;
+ list.value=target||'';
+ await loadHistory(target);
+}
+async function activateSession(session){
+ showSession(session);
+ currentConversationId=null;
+ $('chat').replaceChildren();
+ if(session) await loadConversations();
+}
+$('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
+$('newChat').onclick=()=>{currentConversationId=null;$('conversationList').value='';$('chat').replaceChildren();status('گفتگوی تازه آماده است.');};
+$('send').onclick=async()=>{
+ const message=$('message').value.trim();if(!message)return;
+ $('send').disabled=true;add(message,'user');$('message').value='';status('آرش در حال فکر کردن است...');
+ try{
+  const payload={message};
+  if(currentConversationId)payload.conversation_id=currentConversationId;
+  const data=await callArash(payload);
+  currentConversationId=data.conversation_id||currentConversationId;
+  add(data.answer,'bot');
+  await loadConversations();
+  $('conversationList').value=currentConversationId||'';
+  status('پاسخ دریافت شد و در همین گفتگو ذخیره شد.');
+ }catch(e){status('خطا: '+(e.message||'ارتباط برقرار نشد.'));}
+ finally{$('send').disabled=false;}
+};
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
 const {data:{session}}=await supabase.auth.getSession();
-showSession(session);
-supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
+if(session){
+ try{await activateSession(session);}catch(e){showSession(session);status('ورود انجام شد، اما بارگذاری گفتگوها خطا داشت: '+(e.message||'خطای نامشخص'));}
+}else{showSession(null);}
+supabase.auth.onAuthStateChange(async(_event,nextSession)=>{
+ try{await activateSession(nextSession);}
+ catch(e){showSession(nextSession);status('بارگذاری گفتگوها ناموفق بود: '+(e.message||'خطای نامشخص'));}
+});
 </script></body></html>
