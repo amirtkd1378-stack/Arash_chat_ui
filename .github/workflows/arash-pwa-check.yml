@@ -1,0 +1,39 @@
+name: Arash PWA validation
+
+on:
+  push:
+    branches: ["feature/arash-installable-pwa"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifest and app assets
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path(".")
+          manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest["display"] == "standalone"
+          assert manifest["start_url"] == "./"
+          assert (root / "sw.js").is_file()
+          for icon in manifest["icons"]:
+              assert (root / icon["src"].removeprefix("./")).is_file()
+          html = (root / "index.html").read_text(encoding="utf-8")
+          assert 'rel="manifest"' in html
+          assert "navigator.serviceWorker.register('./sw.js')" in html
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          assert len(scripts) == 1, "Expected exactly one app module script"
+          pathlib.Path("/tmp/arash-app.mjs").write_text(scripts[0], encoding="utf-8")
+          print("PWA manifest, icon, service worker registration and app module found.")
+          PY
+      - name: Check frontend JavaScript syntax
+        run: node --check /tmp/arash-app.mjs
+      - name: Check service worker syntax
+        run: node --check sw.js
