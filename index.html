@@ -53,6 +53,7 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <input id="marketSymbol" type="text" value="BTCUSDT" maxlength="16" placeholder="نماد معاملاتی مثل BTCUSDT">
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
 <button id="marketAnalyze" type="button">تحلیل ۹ تایم‌فریم</button>
+<button id="fullAssetResearch" type="button" style="grid-column:1/-1">پژوهش کامل: فاندامنتال + تکنیکال + ایردراپ</button>
 <button id="paperOpen" type="button">باز کردن معامله مجازی</button>
 <button id="paperClose" type="button">بستن معامله مجازی</button>
 <button id="paperAccount" type="button">موجودی حساب مجازی</button>
@@ -219,6 +220,22 @@ $('send').onclick=async()=>{
  finally{$('send').disabled=false;}
 };
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
+async function runFullAssetResearch(){
+ const symbol=$('marketSymbol').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{2,12}USDT$/.test(symbol)){$('marketStatus').textContent='نماد را به شکل BTCUSDT وارد کن.';return;}
+ const message='برای '+symbol+' یک پژوهش جامع و به‌روز انجام بده: فاندامنتال پروژه و توکنومیکس، عرضه و آزادسازی، پذیرش و فعالیت آن‌چین، درآمد و TVL در صورت ارتباط، تیم و رقبا و امنیت؛ تحلیل تکنیکال چندبازه‌ای از 1m تا 1M با داده واقعی و کندل بسته؛ وضعیت مشتقات در صورت دسترسی؛ و ایردراپ‌های رسمی فعال یا احتمالی مرتبط با شرایط و منابع. اگر داده‌ای در دسترس نیست، صریح بگو و عدد یا ایردراپ نساز.';
+ $('fullAssetResearch').disabled=true;$('send').disabled=true;
+ add(message,'user');status('آرش در حال اجرای پژوهش کامل است...');
+ try{
+  const payload={message};if(currentConversationId)payload.conversation_id=currentConversationId;
+  const data=await callArash(payload);currentConversationId=data.conversation_id||currentConversationId;
+  add(data.answer,'bot');await loadConversations();$('conversationList').value=currentConversationId||'';
+  $('marketStatus').textContent='پژوهش کامل انجام شد؛ جزئیات در گفت‌وگو ثبت شد.';
+  status('پژوهش کامل ذخیره شد.');
+ }catch(e){$('marketStatus').textContent='خطا: '+(e.message||'ارتباط برقرار نشد.');status('پژوهش کامل ناموفق بود.');}
+ finally{$('fullAssetResearch').disabled=false;$('send').disabled=false;}
+}
+$('fullAssetResearch').onclick=runFullAssetResearch;
 async function callMarket(action){
  const symbol=$('marketSymbol').value.trim().toUpperCase();
  if(!symbol){$('marketStatus').textContent='نماد معاملاتی را وارد کن.';return;}
