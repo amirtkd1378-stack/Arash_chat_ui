@@ -2,20 +2,58 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>گفت‌وگو با آرش</title>
+<title>آرش | همراه هوشمند پارسی</title>
+<meta name="description" content="آرش؛ همراه هوشمند پارسی برای گفت‌وگو، یادگیری، پژوهش و ساختن آینده.">
+<meta name="theme-color" content="#070b18">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/arash-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/arash-mark.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#18212f;font-family:Tahoma,Arial,sans-serif}
-main{max-width:760px;margin:24px auto;padding:16px}
-.panel{background:white;border:1px solid #e1e6ee;border-radius:16px;padding:18px;margin-bottom:14px}
-h1{font-size:23px;margin:0 0 8px}p{line-height:1.8;color:#536174}
-input,textarea,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #ccd5e1;width:100%;margin:6px 0}
-button{background:#2457c5;color:white;border:0;cursor:pointer;font-weight:bold}
-button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;background:#f8fafc;border-radius:12px;padding:12px}
-.msg{white-space:pre-wrap;line-height:1.8;padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}.msg a{color:#174ea6;text-decoration:underline;overflow-wrap:anywhere}
-.user{background:#e2edff;margin-right:auto}.bot{background:#e8f5ed;margin-left:auto}
-.small{font-size:12px;color:#667085}#status{min-height:24px;color:#2457c5}#photoPreview{max-width:100%;max-height:220px;border-radius:12px;display:block;margin:8px 0}
+:root{color-scheme:dark;--bg:#050812;--panel:rgba(9,16,34,.88);--line:rgba(112,145,255,.25);--gold:#e8bd62;--blue:#48a8ff;--violet:#a77aff;--muted:#a9b5ce}
+*{box-sizing:border-box}html{min-height:100%;background:#050812}
+body{margin:0;min-height:100vh;color:#f5f2ff;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 50% 5%,rgba(36,69,137,.32),transparent 42%),radial-gradient(ellipse at 90% 65%,rgba(100,47,160,.19),transparent 38%),radial-gradient(ellipse at 5% 80%,rgba(12,91,157,.17),transparent 35%),#050812;background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(1px 1px at 12% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 72% 23%,#8bcaff 99%,transparent),radial-gradient(1px 1px at 38% 76%,#eac56c 99%,transparent),radial-gradient(1px 1px at 89% 88%,#fff 99%,transparent);background-size:190px 190px,240px 240px,270px 270px,310px 310px}
+main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:18px 18px 42px}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;margin:0 0 18px;border:1px solid rgba(232,189,98,.32);border-radius:20px;background:linear-gradient(110deg,rgba(8,13,28,.94),rgba(17,19,45,.88));box-shadow:0 12px 40px #0008,inset 0 0 28px #152b5b55}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-mark{width:58px;height:48px;display:grid;place-items:center;color:var(--gold);filter:drop-shadow(0 0 9px #e8bd6270)}.brand-title{font-size:21px;font-weight:800;letter-spacing:2px;color:#ffe0a0}.brand-sub{font-size:11px;color:#aab8d5;margin-top:3px;letter-spacing:.7px}
+.online{display:flex;align-items:center;gap:8px;color:#9cefc1;font-size:12px;border:1px solid #2c866b66;background:#0a302755;padding:8px 12px;border-radius:30px;white-space:nowrap}.online:before{content:"";width:8px;height:8px;background:#48e39b;border-radius:50%;box-shadow:0 0 12px #48e39b}
+.hero{position:relative;overflow:hidden;padding:26px;margin-bottom:18px;border:1px solid rgba(93,143,255,.3);border-radius:24px;background:linear-gradient(115deg,rgba(8,17,39,.96),rgba(18,14,43,.9) 58%,rgba(27,15,51,.88));box-shadow:0 18px 55px #0007,inset 0 0 50px #234d8b22}
+.hero:after{content:"";position:absolute;width:280px;height:280px;right:-80px;top:-145px;border:1px solid #e8bd6244;border-radius:50%;box-shadow:0 0 0 18px #e8bd6208,0 0 0 42px #e8bd6207,0 0 55px #4c9dff22}
+.hero-kicker{font-size:12px;color:var(--gold);letter-spacing:1px}.hero h1{font-size:clamp(25px,4vw,39px);line-height:1.45;margin:7px 0;color:#fff}.hero p{max-width:690px;color:#b8c5df;line-height:2;margin:0}.hero .accent{color:#eac66f}
+.panel{position:relative;background:linear-gradient(145deg,rgba(12,20,41,.96),rgba(8,12,27,.96));border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 14px 40px #0006,inset 0 1px #ffffff08}
+h1{font-size:23px;margin:0 0 8px}h2,h3{color:#f4d58c}p{line-height:1.9;color:#b5c1d7}
+input,textarea,button,select{font:inherit;border-radius:12px;padding:13px;border:1px solid #31436b;background:#080f21;color:#f5f2ff;width:100%;margin:6px 0;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #48a8ff20}
+button{background:linear-gradient(105deg,#a87831,#e5bd66);color:#17111f;border:0;cursor:pointer;font-weight:800;box-shadow:0 5px 18px #dca94b25;transition:transform .18s,filter .18s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
+#googleLogin{background:#101a31!important;color:#e8efff!important;border:1px solid #52658c!important}
+#guestLogin,#removeFoodPhoto,#loginMode,#registerMode{background:#17223c!important;color:#d9e5ff!important;border:1px solid #3c507a!important}
+#chat{height:52vh;min-height:300px;overflow:auto;background:rgba(3,8,20,.78);border:1px solid #26395f;border-radius:16px;padding:14px}
+.msg{white-space:pre-wrap;line-height:1.9;padding:12px 15px;border-radius:15px;margin:9px 0;max-width:92%;border:1px solid #ffffff12}.msg a{color:#81caff;text-decoration:underline;overflow-wrap:anywhere}
+.user{background:linear-gradient(120deg,#142c50,#17203e);margin-right:auto;border-color:#4389d655}.bot{background:linear-gradient(120deg,#24183d,#111d37);margin-left:auto;border-color:#aa80f655}
+.small{font-size:12px;color:#8f9db8}#status{min-height:24px;color:#8ec9ff}#photoPreview{max-width:100%;max-height:220px;border-radius:12px;display:block;margin:8px 0;border:1px solid #526a9c}
+#message{min-height:84px;resize:vertical}#send{background:linear-gradient(105deg,#2c77c8,#7853c6);color:white}
+#chatpanel[hidden],#auth[hidden],#signed[hidden]{display:none!important}
+#signed{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#c5d3eb}#signed button{width:auto;flex:1}
+#conversationList{background:#0b1429}label{color:#e4c57f!important}
+.install-btn{width:auto;padding:10px 16px;margin:0;background:linear-gradient(105deg,#1d6db4,#7651b5);color:white;border:1px solid #77a8ff55;white-space:nowrap}
+.footer-note{text-align:center;color:#7182a4;font-size:11px;padding:14px}
+@media(max-width:640px){main{padding:10px 10px 26px}.appbar{padding:10px 12px;border-radius:16px}.brand-mark{width:42px;height:40px}.brand-title{font-size:18px}.online{font-size:10px;padding:7px 9px}.hero{padding:20px 17px;border-radius:18px}.hero h1{font-size:25px}.panel{padding:14px;border-radius:17px}#chat{height:48vh;min-height:260px}.msg{max-width:96%}#signed button{width:100%}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head><body><main>
+<header class="appbar">
+ <div class="brand"><div class="brand-mark" aria-hidden="true">
+  <svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+   <path d="M60 34C43 23 23 18 5 20c13 7 22 17 30 28-12-5-23-6-32-3 17 11 34 15 52 13M60 34c17-11 37-16 55-14-13 7-22 17-30 28 12-5 23-6 32-3-17 11-34 15-52 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="60" cy="24" r="10" stroke="currentColor" stroke-width="3"/><path d="M60 34v34m-13-19 13 8 13-8m-26 20h26m-26 8h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M49 15l11-10 11 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  </svg></div><div><div class="brand-title">ARASH</div><div class="brand-sub">THE PERSIAN AI COMPANION</div></div></div>
+ <div style="display:flex;align-items:center;gap:10px"><span class="online">هسته ابری آرش</span><button id="installApp" class="install-btn" type="button" hidden>نصب آرش</button></div>
+</header>
+<section class="hero"><div class="hero-kicker">از ریشه‌های کهن تا هوش آینده</div><h1>آرش؛ <span class="accent">همراه هوشمند پارسی</span></h1><p>پیوند اندیشه انسان با توان هوش مصنوعی؛ برای یادگیری، پژوهش، خلق ایده و ساختن آینده‌ای که خودمان انتخاب می‌کنیم.</p></section>
 <section class="panel"><h1>آرش</h1><p>برای ادامه وارد حساب خودت شو یا یک حساب جدید بساز.</p>
 <div id="auth">
 <button id="guestLogin" type="button" style="background:#e8edf5;color:#243247;border:1px solid #cbd5e1">ادامه به‌عنوان مهمان</button>
@@ -61,10 +99,17 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
 </section>
 
+<div class="footer-note">ARASH • PERSIAN HERITAGE • HUMAN × AI • BUILT TO EVOLVE</div>
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
+let installPromptEvent=null;
+const installButton=document.getElementById('installApp');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPromptEvent=event;installButton.hidden=false;});
+installButton.addEventListener('click',async()=>{if(!installPromptEvent)return;installPromptEvent.prompt();await installPromptEvent.userChoice;installPromptEvent=null;installButton.hidden=true;});
+window.addEventListener('appinstalled',()=>{installButton.hidden=true;status('آرش به صفحه برنامه‌های گوشی اضافه شد.');});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
 function status(t){$('status').textContent=t}
 function add(text,kind){
@@ -112,11 +157,19 @@ $('guestLogin').onclick=async()=>{
  const button=$('guestLogin');
  button.disabled=true;status('در حال ورود مهمان...');
  try{
-  const {data,error}=await supabase.auth.signInAnonymously();
-  if(error)throw error;
-  if(!data.session)throw new Error('نشست مهمان ساخته نشد.');
-  await activateSession(data.session);
-  status('ورود مهمان موفق بود. حالا می‌توانی آرش را کامل آزمایش کنی.');
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  let session=sessionData.session;
+  if(!session){
+   const {data,error}=await supabase.auth.signInAnonymously();
+   if(error)throw error;
+   session=data.session;
+  }
+  if(!session)throw new Error('نشست مهمان ساخته نشد.');
+  await activateSession(session);
+  status(session.user.is_anonymous
+   ? 'ورود مهمان برقرار است. گفتگوی قبلی در صورت وجود بازیابی شد.'
+   : 'نشست قبلی بازیابی شد؛ برای ورود مهمان دوباره حساب تازه‌ای ساخته نشد.');
  }catch(e){
   status('ورود مهمان انجام نشد: '+(e.message||'خطای نامشخص')+' اگر ورود ناشناس در تنظیمات Supabase فعال نیست، باید فعالش کنیم.');
  }finally{button.disabled=false;}
@@ -167,8 +220,20 @@ $('register').onclick=async()=>{
  }catch(e){status('ثبت‌نام ناموفق: '+(e.message||'خطای نامشخص'));}
  finally{$('register').disabled=false;}
 };
-$('logout').onclick=async()=>{await supabase.auth.signOut();currentConversationId=null;$('chat').replaceChildren();$('conversationList').replaceChildren();showSession(null);status('از حساب خارج شدی.');};
+$('logout').onclick=async()=>{await supabase.auth.signOut();activeSessionUserId=null;currentConversationId=null;$('chat').replaceChildren();$('conversationList').replaceChildren();showSession(null);status('از حساب خارج شدی.');};
 let currentConversationId=null;
+let activeSessionUserId=null;
+function activeConversationKey(userId){return 'arash.activeConversation.'+userId;}
+function readActiveConversation(userId){
+ try{return localStorage.getItem(activeConversationKey(userId))||null;}catch{return null;}
+}
+function persistActiveConversation(){
+ if(!activeSessionUserId)return;
+ try{
+  const key=activeConversationKey(activeSessionUserId);
+  localStorage.setItem(key,currentConversationId||'__new__');
+ }catch(e){console.warn('Could not persist active Arash conversation',e);}
+}
 let selectedFoodImage="";
 function clearFoodPhoto(){
  selectedFoodImage="";
@@ -220,7 +285,8 @@ async function callArash(payload){
  return data;
 }
 async function loadHistory(conversationId){
- currentConversationId=conversationId;
+ currentConversationId=conversationId||null;
+ persistActiveConversation();
  $('chat').replaceChildren();
  if(!conversationId)return;
  status('در حال بارگذاری پیام‌های قبلی...');
@@ -266,7 +332,8 @@ $('changeAssistantName').onclick=()=>showAssistantNameSetup(true);
 async function loadConversations(){
  const data=await callArash({action:'list_conversations'});
  const list=$('conversationList');
- const previous=currentConversationId;
+ const previous=currentConversationId||readActiveConversation(activeSessionUserId);
+ const explicitlyNewChat=previous==='__new__';
  list.replaceChildren();
  const fresh=document.createElement('option');fresh.value='';fresh.textContent='گفتگوی تازه';list.append(fresh);
  for(const conv of (data.conversations||[])){
@@ -275,22 +342,40 @@ async function loadConversations(){
   option.textContent=(conv.title||'گفتگوی بدون عنوان').slice(0,70);
   list.append(option);
  }
- const target=(data.conversations||[]).find(x=>x.id===previous)?.id||(data.conversations||[])[0]?.id||null;
+ const conversations=data.conversations||[];
+ const target=explicitlyNewChat?null:(conversations.find(x=>x.id===previous)?.id||conversations[0]?.id||null);
  list.value=target||'';
  await loadHistory(target);
 }
 async function activateSession(session){
  showSession(session);
- currentConversationId=null;
+ if(!session){
+  if(activeSessionUserId!==null){
+   activeSessionUserId=null;
+   currentConversationId=null;
+   assistantName=null;
+   $('chat').replaceChildren();
+   $('conversationList').replaceChildren();
+  }
+  return;
+ }
+ const nextUserId=session.user.id;
+ // Token refreshes and repeated SIGNED_IN/INITIAL_SESSION events must not reset the active chat.
+ if(activeSessionUserId===nextUserId)return;
+ activeSessionUserId=nextUserId;
+ currentConversationId=readActiveConversation(nextUserId);
  assistantName=null;
  $('chat').replaceChildren();
- if(session){
+ try{
   await loadConversations();
   await loadAssistantProfile();
+ }catch(error){
+  activeSessionUserId=null;
+  throw error;
  }
 }
 $('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
-$('newChat').onclick=()=>{currentConversationId=null;$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
+$('newChat').onclick=()=>{currentConversationId=null;persistActiveConversation();$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
 $('send').onclick=async()=>{
  const message=$('message').value.trim(),imageData=selectedFoodImage;
  if(!message&&!imageData)return;
@@ -303,6 +388,7 @@ $('send').onclick=async()=>{
   if(currentConversationId)payload.conversation_id=currentConversationId;
   const data=await callArash(payload);
   currentConversationId=data.conversation_id||currentConversationId;
+  persistActiveConversation();
   add(data.answer,'bot');
   clearFoodPhoto();
   await loadConversations();
@@ -350,12 +436,18 @@ $('paperClose').onclick=()=>callMarket('close');
 $('paperAccount').onclick=()=>callMarket('account');
 $('paperTrades').onclick=()=>callMarket('trades');
 $('paperPerformance').onclick=()=>callMarket('performance');
-const {data:{session}}=await supabase.auth.getSession();
-if(session){
+supabase.auth.onAuthStateChange((_event,nextSession)=>{
+ // Defer Supabase calls until after the auth callback releases its internal lock.
+ setTimeout(()=>{
+  activateSession(nextSession).catch(e=>{
+   showSession(nextSession);
+   status('بارگذاری گفتگوها ناموفق بود: '+(e.message||'خطای نامشخص'));
+  });
+ },0);
+});
+const {data:{session},error:initialSessionError}=await supabase.auth.getSession();
+if(initialSessionError)status('خواندن نشست ورود ناموفق بود: '+(initialSessionError.message||'خطای نامشخص'));
+else if(session){
  try{await activateSession(session);}catch(e){showSession(session);status('ورود انجام شد، اما بارگذاری گفتگوها خطا داشت: '+(e.message||'خطای نامشخص'));}
 }else{showSession(null);}
-supabase.auth.onAuthStateChange(async(_event,nextSession)=>{
- try{await activateSession(nextSession);}
- catch(e){showSession(nextSession);status('بارگذاری گفتگوها ناموفق بود: '+(e.message||'خطای نامشخص'));}
-});
 </script></body></html>
