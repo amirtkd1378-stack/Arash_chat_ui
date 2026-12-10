@@ -23,6 +23,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate frontend JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          html = open("index.html", encoding="utf-8").read()
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit("Expected exactly one module script")
+          script = scripts[0]
+          if ".innerHTML" in script or "document.write(" in script or "eval(" in script:
+              raise SystemExit("Unsafe DOM/eval pattern detected")
+          open("/tmp/arash-ui.mjs", "w", encoding="utf-8").write(script)
+          PY
+          node --check /tmp/arash-ui.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
