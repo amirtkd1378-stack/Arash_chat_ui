@@ -56,7 +56,8 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="paperOpen" type="button">باز کردن معامله مجازی</button>
 <button id="paperClose" type="button">بستن معامله مجازی</button>
 <button id="paperAccount" type="button">موجودی حساب مجازی</button>
-<button id="paperTrades" type="button" style="grid-column:1/-1">تاریخچه معاملات آزمایشی</button>
+<button id="paperTrades" type="button">تاریخچه معاملات آزمایشی</button>
+<button id="paperPerformance" type="button">کارنامه و آمار عملکرد</button>
 </div>
 <div id="marketStatus" class="small" role="status">برای شروع، نماد را وارد و تحلیل را اجرا کن.</div>
 <pre id="marketOutput" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f8fafc;padding:12px;border-radius:10px;font-size:12px"></pre>
@@ -221,7 +222,7 @@ $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.p
 async function callMarket(action){
  const symbol=$('marketSymbol').value.trim().toUpperCase();
  if(!symbol){$('marketStatus').textContent='نماد معاملاتی را وارد کن.';return;}
- const ids=['marketAnalyze','paperOpen','paperClose','paperAccount','paperTrades'];
+ const ids=['marketAnalyze','paperOpen','paperClose','paperAccount','paperTrades','paperPerformance'];
  ids.forEach(id=>$(id).disabled=true);
  $('marketStatus').textContent='در حال دریافت داده و اجرای درخواست...';
  try{
@@ -239,6 +240,7 @@ $('paperOpen').onclick=()=>callMarket('open');
 $('paperClose').onclick=()=>callMarket('close');
 $('paperAccount').onclick=()=>callMarket('account');
 $('paperTrades').onclick=()=>callMarket('trades');
+$('paperPerformance').onclick=()=>callMarket('performance');
 const {data:{session}}=await supabase.auth.getSession();
 if(session){
  try{await activateSession(session);}catch(e){showSession(session);status('ورود انجام شد، اما بارگذاری گفتگوها خطا داشت: '+(e.message||'خطای نامشخص'));}
