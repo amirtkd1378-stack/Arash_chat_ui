@@ -186,8 +186,7 @@ function persistActiveConversation(){
  if(!activeSessionUserId)return;
  try{
   const key=activeConversationKey(activeSessionUserId);
-  if(currentConversationId)localStorage.setItem(key,currentConversationId);
-  else localStorage.removeItem(key);
+  localStorage.setItem(key,currentConversationId||'__new__');
  }catch(e){console.warn('Could not persist active Arash conversation',e);}
 }
 let selectedFoodImage="";
@@ -289,6 +288,7 @@ async function loadConversations(){
  const data=await callArash({action:'list_conversations'});
  const list=$('conversationList');
  const previous=currentConversationId||readActiveConversation(activeSessionUserId);
+ const explicitlyNewChat=previous==='__new__';
  list.replaceChildren();
  const fresh=document.createElement('option');fresh.value='';fresh.textContent='گفتگوی تازه';list.append(fresh);
  for(const conv of (data.conversations||[])){
@@ -298,7 +298,7 @@ async function loadConversations(){
   list.append(option);
  }
  const conversations=data.conversations||[];
- const target=conversations.find(x=>x.id===previous)?.id||conversations[0]?.id||null;
+ const target=explicitlyNewChat?null:(conversations.find(x=>x.id===previous)?.id||conversations[0]?.id||null);
  list.value=target||'';
  await loadHistory(target);
 }
@@ -321,9 +321,12 @@ async function activateSession(session){
  currentConversationId=readActiveConversation(nextUserId);
  assistantName=null;
  $('chat').replaceChildren();
- if(session){
+ try{
   await loadConversations();
   await loadAssistantProfile();
+ }catch(error){
+  activeSessionUserId=null;
+  throw error;
  }
 }
 $('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
@@ -388,9 +391,14 @@ $('paperClose').onclick=()=>callMarket('close');
 $('paperAccount').onclick=()=>callMarket('account');
 $('paperTrades').onclick=()=>callMarket('trades');
 $('paperPerformance').onclick=()=>callMarket('performance');
-supabase.auth.onAuthStateChange(async(_event,nextSession)=>{
- try{await activateSession(nextSession);}
- catch(e){showSession(nextSession);status('بارگذاری گفتگوها ناموفق بود: '+(e.message||'خطای نامشخص'));}
+supabase.auth.onAuthStateChange((_event,nextSession)=>{
+ // Defer Supabase calls until after the auth callback releases its internal lock.
+ setTimeout(()=>{
+  activateSession(nextSession).catch(e=>{
+   showSession(nextSession);
+   status('بارگذاری گفتگوها ناموفق بود: '+(e.message||'خطای نامشخص'));
+  });
+ },0);
 });
 const {data:{session},error:initialSessionError}=await supabase.auth.getSession();
 if(initialSessionError)status('خواندن نشست ورود ناموفق بود: '+(initialSessionError.message||'خطای نامشخص'));
