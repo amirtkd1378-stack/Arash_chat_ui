@@ -18,6 +18,8 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 </head><body><main>
 <section class="panel"><h1>آرش</h1><p>برای ادامه وارد حساب خودت شو یا یک حساب جدید بساز.</p>
 <div id="auth">
+<button id="guestLogin" type="button" style="background:#e8edf5;color:#243247;border:1px solid #cbd5e1">ادامه به‌عنوان مهمان</button>
+<p class="small" style="text-align:center;margin:2px 0 10px">بدون ثبت‌نام وارد شو و آرش را آزمایش کن</p>
 <button id="googleLogin" type="button" style="background:#fff;color:#263238;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;gap:10px">
 <span aria-hidden="true" style="font-weight:bold;font-size:19px;color:#4285f4">G</span>
 ورود یا ثبت‌نام با حساب Google
@@ -98,6 +100,19 @@ function setEmailAuthMode(mode){
   : 'اگر قبلاً حساب ساخته‌ای، ایمیل و رمز عبورت را وارد کن.';
  status(registering?'فرم ساخت حساب جدید آماده است.':'فرم ورود آماده است.');
 }
+$('guestLogin').onclick=async()=>{
+ const button=$('guestLogin');
+ button.disabled=true;status('در حال ورود مهمان...');
+ try{
+  const {data,error}=await supabase.auth.signInAnonymously();
+  if(error)throw error;
+  if(!data.session)throw new Error('نشست مهمان ساخته نشد.');
+  await activateSession(data.session);
+  status('ورود مهمان موفق بود. حالا می‌توانی آرش را کامل آزمایش کنی.');
+ }catch(e){
+  status('ورود مهمان انجام نشد: '+(e.message||'خطای نامشخص')+' اگر ورود ناشناس در تنظیمات Supabase فعال نیست، باید فعالش کنیم.');
+ }finally{button.disabled=false;}
+};
 $('googleLogin').onclick=async()=>{
  const button=$('googleLogin');
  button.disabled=true;status('در حال انتقال امن به Google...');
