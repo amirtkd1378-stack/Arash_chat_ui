@@ -1,0 +1,28 @@
+name: Arash agent core tests
+
+on:
+  push:
+    branches: ["feature/arash-nine-capabilities"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test agent core
+        run: deno test --no-check supabase/functions/_shared/arash-agent-core.test.ts
+      - name: Type-check agent core
+        run: deno check supabase/functions/_shared/arash-agent-core.ts
+      - name: Type-check chat function
+        run: deno check supabase/functions/arash-chat/index.ts
