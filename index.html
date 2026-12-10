@@ -16,7 +16,23 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 .small{font-size:12px;color:#667085}#status{min-height:24px;color:#2457c5}
 </style>
 </head><body><main>
-<section class="panel"><h1>آرش</h1><p>بدون ایمیل و رمز عبور؛ همین‌جا شروع به گفت‌وگو کن.</p>
+<section class="panel"><h1>آرش</h1><p>با حساب ایمیل خودت وارد شو یا بدون ایمیل به‌عنوان مهمان گفت‌وگو کن.</p>
+<div id="auth">
+<div style="display:flex;gap:8px">
+<button id="emailMode" type="button">ورود با ایمیل</button>
+<button id="guestMode" type="button">ورود بدون ایمیل</button>
+</div>
+<div id="emailForm">
+<input id="email" type="email" placeholder="ایمیل حساب" autocomplete="username">
+<input id="password" type="password" placeholder="رمز عبور" autocomplete="current-password">
+<button id="login" type="button">ورود به حساب</button>
+</div>
+<div id="guestForm" hidden>
+<p>برای هر مهمان یک حساب جداگانه و حافظهٔ مستقل ساخته می‌شود.</p>
+<button id="guestLogin" type="button">شروع گفت‌وگوی مهمان</button>
+</div>
+</div>
+<div id="signed" hidden><span id="who"></span><button id="logout" type="button">خروج از حساب</button></div>
 <div id="status" role="status"></div>
 </section>
 <section class="panel" id="chatpanel" hidden>
@@ -32,21 +48,46 @@ const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_pub
 const $=id=>document.getElementById(id);
 function status(t){$('status').textContent=t}
 function add(text,kind){const d=document.createElement('div');d.className='msg '+kind;d.textContent=text;$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight}
-function showSession(session){$('chatpanel').hidden=!session;}
-async function startGuestSession(){
- status('در حال آماده‌سازی گفت‌وگوی مهمان...');
- let {data:{session},error}=await supabase.auth.getSession();
- if(error) throw error;
- if(!session){
-  const result=await supabase.auth.signInAnonymously();
-  if(result.error) throw result.error;
-  session=result.data.session;
- }
- showSession(session);
- status('آماده‌ای؛ بدون ایمیل وارد شدی.');
+function showSession(session){
+ const yes=!!session;
+ $('auth').hidden=yes;
+ $('signed').hidden=!yes;
+ $('chatpanel').hidden=!yes;
+ if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
+$('emailMode').onclick=()=>{$('emailForm').hidden=false;$('guestForm').hidden=true;status('ایمیل و رمز حسابت را وارد کن.');};
+$('guestMode').onclick=()=>{$('emailForm').hidden=true;$('guestForm').hidden=false;status('ورود مهمان را انتخاب کن.');};
+$('login').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){status('ایمیل و رمز عبور را وارد کن.');return;}
+ $('login').disabled=true;status('در حال ورود...');
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error) throw error;
+  showSession(data.session);status('ورود موفق بود. به آرش خوش آمدی.');
+ }catch(e){status('ورود ناموفق: '+(e.message||'خطای نامشخص'));}
+ finally{$('login').disabled=false;}
+};
+$('guestLogin').onclick=async()=>{
+ $('guestLogin').disabled=true;status('در حال ساخت حساب مهمان...');
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError) throw sessionError;
+  let active=session;
+  if(!active || !active.user.is_anonymous){
+   if(active) await supabase.auth.signOut();
+   const result=await supabase.auth.signInAnonymously();
+   if(result.error) throw result.error;
+   active=result.data.session;
+  }
+  showSession(active);status('ورود مهمان موفق بود. حافظه‌ات جداگانه نگهداری می‌شود.');
+ }catch(e){status('ورود مهمان ناموفق: '+(e.message||'خطای نامشخص'));}
+ finally{$('guestLogin').disabled=false;}
+};
+$('logout').onclick=async()=>{await supabase.auth.signOut();showSession(null);$('chat').replaceChildren();status('از حساب خارج شدی.');};
 $('send').onclick=async()=>{const message=$('message').value.trim();if(!message)return;$('send').disabled=true;add(message,'user');$('message').value='';status('آرش در حال فکر کردن است...');try{const {data,error}=await supabase.functions.invoke('arash-chat',{body:{message}});if(error)throw error;if(data?.error)throw new Error(data.error);add(data.answer,'bot');status('پاسخ دریافت شد.');}catch(e){status('خطا: '+(e.message||'ارتباط برقرار نشد.'));}finally{$('send').disabled=false;}};
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
-try{await startGuestSession();}catch(e){status('ورود مهمان فعال نیست یا موقتاً در دسترس نیست. '+(e.message||''));}
+const {data:{session}}=await supabase.auth.getSession();
+showSession(session);
 supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
 </script></body></html>
