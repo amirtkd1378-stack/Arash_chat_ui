@@ -32,7 +32,7 @@ button:disabled{opacity:.55}#chat{height:48vh;min-height:280px;overflow:auto;bac
 <button id="guestLogin" type="button">ورود بدون ایمیل</button>
 </div>
 </div>
-<div id="signed" hidden><span id="who"></span><button id="logout" type="button">خروج از حساب</button></div>
+<div id="signed" hidden><span id="who"></span><button id="changeAssistantName" type="button">تغییر اسم دستیار</button><button id="logout" type="button">خروج از حساب</button></div>
 <div id="status" role="status"></div>
 </section>
 <section class="panel" id="chatpanel" hidden>
@@ -107,6 +107,41 @@ async function loadHistory(conversationId){
  for(const m of (data.messages||[])) add(m.content,m.role==='assistant'?'bot':'user');
  status('گفتگوی قبلی بارگذاری شد.');
 }
+let assistantName=null;
+function showAssistantNameSetup(isChange=false){
+ const wrap=document.createElement('div');
+ wrap.className='msg bot';
+ const prompt=document.createElement('div');
+ prompt.textContent=isChange
+  ? 'اگر دوست داری، می‌توانی اسم تازه‌ای برای من انتخاب کنی. از این به بعد با همان اسم صدایم کن.'
+  : 'سلام! من دستیار هوش مصنوعی تو هستم. دوست دارم از همین اول یک اسم مخصوص برای من انتخاب کنی؛ اسمی که از این به بعد با همان اسم صدایم کنی و من هم در گفتگوهایمان با همان نام شناخته شوم. چه اسمی برای من انتخاب می‌کنی؟';
+ const field=document.createElement('input');
+ field.type='text';field.maxLength=32;field.placeholder='اسم دلخواه دستیار';field.value=isChange?(assistantName||''):'';
+ const save=document.createElement('button');
+ save.type='button';save.textContent='ثبت اسم';
+ save.onclick=async()=>{
+  const chosen=field.value.trim();
+  if(!chosen){status('اول یک اسم برای دستیار انتخاب کن.');return;}
+  save.disabled=true;status('در حال ذخیره اسم...');
+  try{
+   const result=await callArash({action:'set_assistant_name',assistant_name:chosen});
+   assistantName=result.assistant_name;
+   wrap.remove();
+   add('ممنون! از این به بعد من «'+assistantName+'» هستم. این اسم برای حساب خودت ذخیره شد و در ورودهای بعدی هم یادم می‌ماند.','bot');
+   status('اسم دستیار ذخیره شد.');
+  }catch(e){status('ذخیره اسم ناموفق بود: '+(e.message||'خطای نامشخص'));save.disabled=false;}
+ };
+ wrap.append(prompt,field,save);
+ $('chat').append(wrap);$('chat').scrollTop=$('chat').scrollHeight;
+ field.focus();
+}
+async function loadAssistantProfile(){
+ const profile=await callArash({action:'get_profile'});
+ assistantName=profile.assistant_name||null;
+ if(!assistantName)showAssistantNameSetup(false);
+}
+$('changeAssistantName').onclick=()=>showAssistantNameSetup(true);
+
 async function loadConversations(){
  const data=await callArash({action:'list_conversations'});
  const list=$('conversationList');
@@ -126,8 +161,12 @@ async function loadConversations(){
 async function activateSession(session){
  showSession(session);
  currentConversationId=null;
+ assistantName=null;
  $('chat').replaceChildren();
- if(session) await loadConversations();
+ if(session){
+  await loadConversations();
+  await loadAssistantProfile();
+ }
 }
 $('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
 $('newChat').onclick=()=>{currentConversationId=null;$('conversationList').value='';$('chat').replaceChildren();status('گفتگوی تازه آماده است.');};
