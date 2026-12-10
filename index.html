@@ -71,10 +71,10 @@ const $=id=>document.getElementById(id);
 function status(t){$('status').textContent=t}
 function add(text,kind){
  const d=document.createElement('div');d.className='msg '+kind;
- const value=String(text??'');const pattern=/https?:\\/\\/[^\\s<>"']+/g;let cursor=0;let match;
+ const value=String(text??'');const pattern=/https?:\/\/[^\s<>"']+/g;let cursor=0;let match;
  while((match=pattern.exec(value))!==null){
   if(match.index>cursor)d.append(document.createTextNode(value.slice(cursor,match.index)));
-  let raw=match[0];let urlText=raw.replace(/[.,;:!?،؛)\\]]+$/,'');let tail=raw.slice(urlText.length);
+  let raw=match[0];let urlText=raw.replace(/[.,;:!?،؛)\]]+$/,'');let tail=raw.slice(urlText.length);
   try{
    const url=new URL(urlText);
    if(url.protocol==='https:'||url.protocol==='http:'){
