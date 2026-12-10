@@ -40,13 +40,13 @@ export interface ModelResult {
 export type ModelRunner = (request: ModelRequest) => Promise<ModelResult>;
 
 const PATTERNS = {
-  coding: /\b(code|coding|debug|typescript|javascript|python|sql|api|برنامه.?نویسی|کد|باگ|خطایابی|دیباگ|سورس)\b/iu,
-  research: /\b(research|sources|verify|latest|fact.?check|پژوهش|منبع|راستی.?آزمایی|به.?روز|مقایسه.?منابع)\b/iu,
-  vision: /\b(image|photo|picture|عکس|تصویر|نمودار تصویری)\b/iu,
-  specialist: /\b(specialist|expert|lesson|curriculum|آموزش تخصصی|متخصص|درس|آزمون|تدریس)\b/iu,
-  project: /\b(project|milestone|task|mission|پروژه|وظیفه|مأموریت|مرحله|پیگیری)\b/iu,
-  execution: /\b(run|execute|deploy|send|delete|publish|اجرا کن|منتشر کن|حذف کن|ارسال کن|تغییر بده)\b/iu,
-  high: /\b(architecture|production|security|critical|complex|معماری|امنیت|حساس|پیچیده|طراحی کامل|از صفر تا صد)\b/iu,
+  coding: /(?:\\b(code|coding|debug|typescript|javascript|python|sql|api)\\b|برنامه.?نویسی|کد|باگ|خطایابی|دیباگ|سورس)/iu,
+  research: /(?:\\b(research|sources|verify|latest|fact.?check)\\b|پژوهش|منبع|راستی.?آزمایی|به.?روز|مقایسه.?منابع)/iu,
+  vision: /(?:\\b(image|photo|picture)\\b|عکس|تصویر|نمودار تصویری)/iu,
+  specialist: /(?:\\b(specialist|expert|lesson|curriculum)\\b|آموزش تخصصی|متخصص|درس|آزمون|تدریس)/iu,
+  project: /(?:\\b(project|milestone|task|mission)\\b|پروژه|وظیفه|مأموریت|مرحله|پیگیری)/iu,
+  execution: /(?:\\b(run|execute|deploy|send|delete|publish)\\b|اجرا کن|منتشر کن|حذف کن|ارسال کن|تغییر بده)/iu,
+  high: /(?:\\b(architecture|production|security|critical|complex)\\b|معماری|امنیت|حساس|پیچیده|طراحی کامل|از صفر تا صد)/iu,
 };
 
 export function classifyTask(message: string): AgentPlan {
@@ -131,7 +131,8 @@ export function assessEvidence(items: EvidenceItem[]): { items: EvidenceItem[]; 
     try {
       const url = new URL(item.url);
       if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) continue;
-      unique.set(url.hostname + url.pathname, { ...item, url: url.toString() });
+      const key = url.hostname + url.pathname;
+      if (!unique.has(key)) unique.set(key, { ...item, url: url.toString() });
     } catch { /* discard malformed source */ }
   }
   const clean = [...unique.values()].sort((a,b) => {
