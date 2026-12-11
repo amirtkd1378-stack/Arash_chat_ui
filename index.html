@@ -374,7 +374,7 @@ else if(session){
   if(error)throw error;
   if(!data.session)throw new Error('نشست مهمان ساخته نشد.');
   await activateSession(data.session);
-  status('آرش آماده است. حساب مهمان روی همین مرورگر ذخیره شد.');
+  status('آرش آماده است. حساب مهمان ساخته شد؛ هر زمان خواستی می‌توانی Google را به همین حساب وصل کنی.');
  }catch(e){
   showSession(null);
   status('ورود خودکار مهمان انجام نشد: '+(e.message||'ورود ناشناس در تنظیمات Supabase فعال نیست.'));
