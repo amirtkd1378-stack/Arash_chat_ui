@@ -1,0 +1,21 @@
+name: Arash memory utility tests
+
+on:
+  push:
+    branches: ["feature/arash-memory-evolution-2026-12-11"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test-memory-utils:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run memory ranking tests
+        run: deno test --allow-read supabase/functions/arash-chat/memory-utils.test.ts
