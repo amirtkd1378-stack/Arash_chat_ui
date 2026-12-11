@@ -19,3 +19,5 @@ jobs:
           deno-version: v2.x
       - name: Run memory ranking tests
         run: deno test --allow-read supabase/functions/arash-chat/memory-utils.test.ts
+      - name: Type-check the Edge Function
+        run: deno check supabase/functions/arash-chat/index.ts
