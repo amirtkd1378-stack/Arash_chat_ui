@@ -176,7 +176,7 @@ async function runTextModelWithFallback(args: {
     url: string;
     key: string;
     headers?: Record<string, string>;
-    format?: "cohere";
+    format?: "cohere" | "gemini";
   }> = [];
 
   // Text requests use independent providers only. Cloudflare neurons are reserved
@@ -224,6 +224,24 @@ async function runTextModelWithFallback(args: {
   }
 
   // Optional independent providers. Keys are server-side Supabase secrets only.
+  // Gemini is the preferred text provider; DeepSeek Flash is the next fallback.
+  const geminiKey = Deno.env.get("gemini_api_key") ?? Deno.env.get("GEMINI_API_KEY") ?? "";
+  if (geminiKey) providers.push({
+    name: "gemini",
+    model: "gemini-3.8-flash",
+    url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    key: geminiKey,
+    format: "gemini",
+  });
+
+  const deepseekKey = Deno.env.get("deepseek_api_key") ?? Deno.env.get("DEEPSEEK_API_KEY") ?? "";
+  if (deepseekKey) providers.push({
+    name: "deepseek",
+    model: "deepseek-flash",
+    url: "https://api.deepseek.com/chat/completions",
+    key: deepseekKey,
+  });
+
   const groqKey = Deno.env.get("groq_api_key") ?? Deno.env.get("GROQ_API_KEY") ?? "";
   if (groqKey) providers.push({
     name: "groq",
@@ -255,19 +273,45 @@ async function runTextModelWithFallback(args: {
 
   for (const provider of providers) {
     try {
-      const response = await fetch(provider.url, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${provider.key}`,
-          "Content-Type": "application/json",
-          ...(provider.headers ?? {}),
-        },
-        body: JSON.stringify({
+      const providerMessages = compactMessages.filter((item: any) => item.role !== "system");
+      const systemText = compactMessages
+        .filter((item: any) => item.role === "system")
+        .map((item: any) => String(item.content ?? ""))
+        .join("\\n\\n");
+      const requestHeaders: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(provider.headers ?? {}),
+      };
+      let requestBody: Record<string, unknown>;
+
+      if (provider.format === "gemini") {
+        requestHeaders["x-goog-api-key"] = provider.key;
+        requestBody = {
+          systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+          contents: providerMessages.map((item: any) => ({
+            role: item.role === "assistant" ? "model" : "user",
+            parts: [{ text: String(item.content ?? "") }],
+          })),
+          generationConfig: {
+            temperature: args.temperature,
+            maxOutputTokens: args.maxTokens,
+          },
+        };
+      } else {
+        requestHeaders["Authorization"] = `Bearer ${provider.key}`;
+        requestBody = {
           model: provider.model,
           messages: compactMessages,
           temperature: args.temperature,
           max_tokens: args.maxTokens,
-        }),
+          ...(provider.name === "deepseek" ? { thinking: { type: "disabled" } } : {}),
+        };
+      }
+
+      const response = await fetch(provider.url, {
+        method: "POST",
+        headers: requestHeaders,
+        body: JSON.stringify(requestBody),
         signal: AbortSignal.timeout(45000),
       });
       if (!response.ok) {
@@ -280,9 +324,11 @@ async function runTextModelWithFallback(args: {
         continue;
       }
       const completion = await response.json();
-      const answer = provider.format === "cohere"
-        ? completion?.message?.content?.find((part: any) => part.type === "text")?.text
-        : completion?.choices?.[0]?.message?.content;
+      const answer = provider.format === "gemini"
+        ? completion?.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? "").join("")
+        : provider.format === "cohere"
+          ? completion?.message?.content?.find((part: any) => part.type === "text")?.text
+          : completion?.choices?.[0]?.message?.content;
       if (typeof answer !== "string" || !answer.trim()) {
         failures.push(provider.name + ":empty-response");
         continue;
