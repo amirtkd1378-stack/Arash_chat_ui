@@ -167,8 +167,6 @@ async function runTextModelWithFallback(args: {
   primaryModel: string;
   maxTokens: number;
   temperature: number;
-  cloudflareAccountId: string;
-  cloudflareApiToken: string;
   isCryptoResearch: boolean;
 }): Promise<ArashProviderResult> {
   const failures: string[] = [];
@@ -957,8 +955,6 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
         primaryModel: primaryModelForRequest,
         maxTokens: maxTokensForRequest,
         temperature: 0.45,
-        cloudflareAccountId,
-        cloudflareApiToken,
         isCryptoResearch: isCryptoAssetResearchRequest,
       });
       completion = routed.completion;
