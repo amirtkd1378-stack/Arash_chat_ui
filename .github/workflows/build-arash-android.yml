@@ -1,0 +1,64 @@
+name: Build private Arash Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: android-app/package.json
+
+      - name: Install Capacitor dependencies
+        working-directory: android-app
+        run: npm install
+
+      - name: Generate Android project
+        working-directory: android-app
+        run: npx cap add android
+
+      - name: Build APK
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Encrypt APK for private handoff
+        env:
+          APK_PASSWORD: ${{ secrets.ARASH_APK_PASSWORD }}
+        run: |
+          if [ -z "$APK_PASSWORD" ]; then
+            echo "::error::Add the repository secret ARASH_APK_PASSWORD before running this workflow."
+            exit 1
+          fi
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir -p private-output
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash.apk
+          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Private.zip private-output/Arash.apk
+          rm -rf private-output
+
+      - name: Upload encrypted package (short retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arash-Android-Private
+          path: Arash-Android-Private.zip
+          retention-days: 2
+          if-no-files-found: error
