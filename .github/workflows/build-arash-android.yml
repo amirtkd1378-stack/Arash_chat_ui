@@ -34,6 +34,18 @@ jobs:
         working-directory: android-app
         run: npx cap add android
 
+      - name: Prepare Arash app icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p android-app/assets
+          rsvg-convert -w 1024 -h 1024 icons/arash-mark.svg > android-app/assets/icon-only.png
+          cp android-app/assets/icon-only.png android-app/assets/splash.png
+
+      - name: Generate Android icon resources
+        working-directory: android-app
+        run: npx capacitor-assets generate --android
+
       - name: Build APK
         working-directory: android-app/android
         run: |
