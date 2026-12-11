@@ -1,0 +1,12 @@
+{
+  "appId": "com.amir.arash",
+  "appName": "آرش",
+  "webDir": "www",
+  "server": {
+    "url": "https://amirtkd1378-stack.github.io/Arash_chat_ui/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
