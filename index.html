@@ -12,75 +12,120 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{color-scheme:dark;--bg:#050812;--panel:rgba(9,16,34,.88);--line:rgba(112,145,255,.25);--gold:#e8bd62;--blue:#48a8ff;--violet:#a77aff;--muted:#a9b5ce}
-*{box-sizing:border-box}html{min-height:100%;background:#050812}
-body{margin:0;min-height:100vh;color:#f5f2ff;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 50% 5%,rgba(36,69,137,.32),transparent 42%),radial-gradient(ellipse at 90% 65%,rgba(100,47,160,.19),transparent 38%),radial-gradient(ellipse at 5% 80%,rgba(12,91,157,.17),transparent 35%),#050812;background-attachment:fixed}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(1px 1px at 12% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 72% 23%,#8bcaff 99%,transparent),radial-gradient(1px 1px at 38% 76%,#eac56c 99%,transparent),radial-gradient(1px 1px at 89% 88%,#fff 99%,transparent);background-size:190px 190px,240px 240px,270px 270px,310px 310px}
-main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:18px 18px 42px}
-.appbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;margin:0 0 18px;border:1px solid rgba(232,189,98,.32);border-radius:20px;background:linear-gradient(110deg,rgba(8,13,28,.94),rgba(17,19,45,.88));box-shadow:0 12px 40px #0008,inset 0 0 28px #152b5b55}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-mark{width:58px;height:48px;display:grid;place-items:center;color:var(--gold);filter:drop-shadow(0 0 9px #e8bd6270)}.brand-title{font-size:21px;font-weight:800;letter-spacing:2px;color:#ffe0a0}.brand-sub{font-size:11px;color:#aab8d5;margin-top:3px;letter-spacing:.7px}
-.online{display:flex;align-items:center;gap:8px;color:#9cefc1;font-size:12px;border:1px solid #2c866b66;background:#0a302755;padding:8px 12px;border-radius:30px;white-space:nowrap}.online:before{content:"";width:8px;height:8px;background:#48e39b;border-radius:50%;box-shadow:0 0 12px #48e39b}
-.hero{position:relative;overflow:hidden;padding:26px;margin-bottom:18px;border:1px solid rgba(93,143,255,.3);border-radius:24px;background:linear-gradient(115deg,rgba(8,17,39,.96),rgba(18,14,43,.9) 58%,rgba(27,15,51,.88));box-shadow:0 18px 55px #0007,inset 0 0 50px #234d8b22}
-.hero:after{content:"";position:absolute;width:280px;height:280px;right:-80px;top:-145px;border:1px solid #e8bd6244;border-radius:50%;box-shadow:0 0 0 18px #e8bd6208,0 0 0 42px #e8bd6207,0 0 55px #4c9dff22}
-.hero-kicker{font-size:12px;color:var(--gold);letter-spacing:1px}.hero h1{font-size:clamp(25px,4vw,39px);line-height:1.45;margin:7px 0;color:#fff}.hero p{max-width:690px;color:#b8c5df;line-height:2;margin:0}.hero .accent{color:#eac66f}
-.panel{position:relative;background:linear-gradient(145deg,rgba(12,20,41,.96),rgba(8,12,27,.96));border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 14px 40px #0006,inset 0 1px #ffffff08}
-h1{font-size:23px;margin:0 0 8px}h2,h3{color:#f4d58c}p{line-height:1.9;color:#b5c1d7}
-input,textarea,button,select{font:inherit;border-radius:12px;padding:13px;border:1px solid #31436b;background:#080f21;color:#f5f2ff;width:100%;margin:6px 0;outline:none}
-input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #48a8ff20}
-button{background:linear-gradient(105deg,#a87831,#e5bd66);color:#17111f;border:0;cursor:pointer;font-weight:800;box-shadow:0 5px 18px #dca94b25;transition:transform .18s,filter .18s}
-button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
-#googleLogin{background:#101a31!important;color:#e8efff!important;border:1px solid #52658c!important}
-#guestLogin,#removeFoodPhoto,#loginMode,#registerMode{background:#17223c!important;color:#d9e5ff!important;border:1px solid #3c507a!important}
-#chat{height:52vh;min-height:300px;overflow:auto;background:rgba(3,8,20,.78);border:1px solid #26395f;border-radius:16px;padding:14px}
-.msg{white-space:pre-wrap;line-height:1.9;padding:12px 15px;border-radius:15px;margin:9px 0;max-width:92%;border:1px solid #ffffff12}.msg a{color:#81caff;text-decoration:underline;overflow-wrap:anywhere}
-.user{background:linear-gradient(120deg,#142c50,#17203e);margin-right:auto;border-color:#4389d655}.bot{background:linear-gradient(120deg,#24183d,#111d37);margin-left:auto;border-color:#aa80f655}
-.small{font-size:12px;color:#8f9db8}#status{min-height:24px;color:#8ec9ff}#photoPreview{max-width:100%;max-height:220px;border-radius:12px;display:block;margin:8px 0;border:1px solid #526a9c}
-#message{min-height:84px;resize:vertical}#send{background:linear-gradient(105deg,#2c77c8,#7853c6);color:white}
-#chatpanel[hidden],#auth[hidden],#signed[hidden]{display:none!important}
-#signed{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#c5d3eb}#signed button{width:auto;flex:1}
-#conversationList{background:#0b1429}label{color:#e4c57f!important}
-.install-btn{width:auto;padding:10px 16px;margin:0;background:linear-gradient(105deg,#1d6db4,#7651b5);color:white;border:1px solid #77a8ff55;white-space:nowrap}
-.footer-note{text-align:center;color:#7182a4;font-size:11px;padding:14px}
-@media(max-width:640px){main{padding:10px 10px 26px}.appbar{padding:10px 12px;border-radius:16px}.brand-mark{width:42px;height:40px}.brand-title{font-size:18px}.online{font-size:10px;padding:7px 9px}.hero{padding:20px 17px;border-radius:18px}.hero h1{font-size:25px}.panel{padding:14px;border-radius:17px}#chat{height:48vh;min-height:260px}.msg{max-width:96%}#signed button{width:100%}}
+:root{color-scheme:dark;--bg:#0b0d12;--side:#17191f;--panel:#21242c;--line:#343943;--text:#ececf1;--muted:#a1a6b2;--gold:#e8bd62;--blue:#75a7ff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+body{overflow:hidden}
+button,input,textarea,select{font:inherit}
+.app-shell{height:100dvh;display:grid;grid-template-columns:270px minmax(0,1fr);background:var(--bg)}
+.sidebar{background:var(--side);border-left:1px solid #292d36;display:flex;flex-direction:column;padding:18px 14px;gap:16px;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;border-bottom:1px solid #30343d}
+.brand-mark{width:42px;height:38px;color:var(--gold);filter:drop-shadow(0 0 8px #e8bd6250)}
+.brand-title{font-size:19px;font-weight:800;letter-spacing:2px;color:#f2d28b}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.new-chat{width:100%;border:1px solid #414753;background:#252a34;color:#f2f3f6;border-radius:12px;padding:12px;text-align:right;cursor:pointer}
+.new-chat:hover{background:#303642}
+#conversationList{width:100%;background:transparent;color:#d7dae1;border:1px solid #3b414c;border-radius:10px;padding:11px;outline:none}
+.sidebar-note{margin-top:auto;color:#737b89;font-size:11px;line-height:1.8;padding:8px}
+.workspace{min-width:0;min-height:0;display:flex;flex-direction:column}
+.topbar{height:66px;flex:0 0 66px;border-bottom:1px solid #292e37;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;background:#0e1016}
+.top-title{font-size:15px;color:#e4e6eb;font-weight:700}
+.top-actions{display:flex;align-items:center;gap:8px;min-width:0}
+#signed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#b7bdc8;font-size:12px}
+#signed button{width:auto;margin:0;padding:8px 11px;border-radius:9px;background:#252a34;color:#e8eaf0;border:1px solid #414753;cursor:pointer}
+#googleLogin{background:#252a34!important;color:#e8eaf0!important}
+#status{font-size:11px;color:#8e9aab;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#auth[hidden],#signed[hidden],#chatpanel[hidden]{display:none!important}
+#auth{display:none}
+#chatpanel{flex:1;min-height:0;display:flex;flex-direction:column;max-width:900px;width:100%;margin:0 auto;padding:20px 28px 18px}
+#chat{flex:1;min-height:0;overflow-y:auto;padding:18px 6px 28px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.95;padding:13px 17px;border-radius:18px;margin:0;max-width:min(82%,720px);font-size:15px}
+.msg a{color:#8abaff;text-decoration:underline;overflow-wrap:anywhere}
+.user{background:#30343d;color:#f1f2f5;margin-right:auto;border:1px solid #414650;border-bottom-left-radius:6px}
+.bot{background:transparent;color:#e8e9ed;margin-left:auto;border:1px solid #303641;border-bottom-right-radius:6px}
+.composer{border:1px solid #444b58;border-radius:20px;background:#20232b;padding:10px 12px 8px;box-shadow:0 12px 38px #0004}
+#message{display:block;width:100%;min-height:64px;max-height:180px;resize:vertical;background:transparent;border:0;color:#f4f5f7;outline:none;padding:8px 10px;font-size:15px;line-height:1.8}
+#message:focus{box-shadow:none}
+#message::placeholder{color:#858c99}
+.composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 3px 0}
+#send{width:auto;margin:0;border:0;border-radius:12px;padding:10px 20px;background:#e8eaf0;color:#17191f;font-weight:800;cursor:pointer}
+#send:disabled{opacity:.55;cursor:wait}
+.photo-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#aeb5c2;font-size:12px}
+#foodPhoto{max-width:190px;font-size:11px;color:#aeb5c2}
+#photoPreview{max-width:100%;max-height:180px;border-radius:12px;display:block;margin:8px 0;border:1px solid #414753}
+#photoPreviewWrap{padding:4px 10px}
+#removeFoodPhoto{width:auto;background:transparent;color:#d2d6de;border:1px solid #505866;border-radius:8px;padding:6px 10px;cursor:pointer}
+.small{font-size:11px;color:#777f8d;margin:10px 4px 0;text-align:center}
+#accountPanel{display:none}
+input:focus,textarea:focus,select:focus{outline:none}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){
+ .app-shell{grid-template-columns:1fr}
+ .sidebar{display:none}
+ .topbar{height:auto;min-height:60px;padding:10px 12px}
+ .top-title{display:none}
+ #status{max-width:120px}
+ #signed{gap:5px}
+ #signed button{font-size:10px;padding:7px}
+ #chatpanel{padding:10px 10px 12px}
+ #chat{padding:12px 2px 18px}
+ .msg{max-width:92%;font-size:14px}
+ .composer{border-radius:17px}
+ #message{min-height:58px}
+ #foodPhoto{max-width:145px}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
-</head><body><main>
-<header class="appbar">
- <div class="brand"><div class="brand-mark" aria-hidden="true">
-  <svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-   <path d="M60 34C43 23 23 18 5 20c13 7 22 17 30 28-12-5-23-6-32-3 17 11 34 15 52 13M60 34c17-11 37-16 55-14-13 7-22 17-30 28 12-5 23-6 32-3-17 11-34 15-52 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-   <circle cx="60" cy="24" r="10" stroke="currentColor" stroke-width="3"/><path d="M60 34v34m-13-19 13 8 13-8m-26 20h26m-26 8h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M49 15l11-10 11 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-  </svg></div><div><div class="brand-title">ARASH</div><div class="brand-sub">THE PERSIAN AI COMPANION</div></div></div>
- <div style="display:flex;align-items:center;gap:10px"><span class="online">هسته ابری آرش</span><button id="installApp" class="install-btn" type="button" hidden>نصب آرش</button></div>
-</header>
-<section class="hero"><div class="hero-kicker">از ریشه‌های کهن تا هوش آینده</div><h1>آرش؛ <span class="accent">همراه هوشمند پارسی</span></h1><p>پیوند اندیشه انسان با توان هوش مصنوعی؛ برای یادگیری، پژوهش، خلق ایده و ساختن آینده‌ای که خودمان انتخاب می‌کنیم.</p></section>
-<section class="panel" id="accountPanel">
-<div id="auth" hidden></div>
-<div id="signed" hidden><span id="who"></span><button id="googleLogin" type="button" style="background:#101a31;color:#e8efff;border:1px solid #52658c">اتصال حساب Google</button><button id="changeAssistantName" type="button">تغییر اسم دستیار</button><button id="logout" type="button">خروج از حساب</button></div>
-<div id="status" role="status">در حال آماده‌سازی آرش...</div>
-</section>
-<section class="panel" id="chatpanel" hidden>
-<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-<select id="conversationList" aria-label="گفتگوهای قبلی" style="flex:1;font:inherit;border:1px solid #ccd5e1;border-radius:10px;padding:10px;min-width:0">
-<option value="">گفتگوی تازه</option>
-</select>
-<button id="newChat" type="button" style="width:auto;padding:10px 14px;white-space:nowrap">گفتگوی تازه</button>
-</div>
-<div id="chat" aria-live="polite"></div>
-<textarea id="message" rows="3" placeholder="پیامت را برای آرش بنویس..."></textarea>
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
- <label for="foodPhoto" style="font-weight:bold;color:#2457c5">📷 عکس غذا برای تحلیل تغذیه</label>
- <input id="foodPhoto" type="file" accept="image/*" capture="environment" style="flex:1;min-width:190px">
-</div>
-<div id="photoPreviewWrap" hidden>
- <img id="photoPreview" alt="پیش‌نمایش عکس غذا">
- <button id="removeFoodPhoto" type="button" style="background:#e8edf5;color:#243247;border:1px solid #cbd5e1">حذف عکس</button>
-</div>
-<button id="send">ارسال پیام</button>
-<p class="small">نسخه آزمایشی؛ پاسخ‌ها از Cloudflare Workers AI دریافت می‌شوند.</p>
-</section>
-
-<div class="footer-note">ARASH • PERSIAN HERITAGE • HUMAN × AI • BUILT TO EVOLVE</div>
+</head><body>
+<main class="app-shell">
+ <aside class="sidebar">
+  <div class="brand">
+   <div class="brand-mark" aria-hidden="true">
+    <svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+     <path d="M60 34C43 23 23 18 5 20c13 7 22 17 30 28-12-5-23-6-32-3 17 11 34 15 52 13M60 34c17-11 37-16 55-14-13 7-22 17-30 28 12-5 23-6 32-3-17 11-34 15-52 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+     <circle cx="60" cy="24" r="10" stroke="currentColor" stroke-width="3"/><path d="M60 34v34m-13-19 13 8 13-8m-26 20h26m-26 8h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M49 15l11-10 11 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+   </div>
+   <div><div class="brand-title">ARASH</div><div class="brand-sub">همراه هوشمند پارسی</div></div>
+  </div>
+  <button id="newChat" class="new-chat" type="button">＋ گفت‌وگوی تازه</button>
+  <select id="conversationList" aria-label="گفتگوهای قبلی"><option value="">گفتگوی تازه</option></select>
+  <div class="sidebar-note">آرش؛ فضای اختصاصی گفت‌وگو، یادگیری و اندیشه.</div>
+ </aside>
+ <section class="workspace">
+  <header class="topbar">
+   <div class="top-title">گفت‌وگو با آرش</div>
+   <div class="top-actions">
+    <div id="status" role="status">در حال آماده‌سازی آرش...</div>
+    <div id="auth" hidden></div>
+    <div id="signed" hidden>
+     <span id="who"></span>
+     <button id="googleLogin" type="button">اتصال Google</button>
+     <button id="changeAssistantName" type="button">نام دستیار</button>
+     <button id="logout" type="button">خروج</button>
+    </div>
+   </div>
+  </header>
+  <section id="accountPanel" hidden></section>
+  <section id="chatpanel" hidden>
+   <div id="chat" aria-live="polite"></div>
+   <div class="composer">
+    <textarea id="message" rows="2" placeholder="پیامت را برای آرش بنویس..."></textarea>
+    <div id="photoPreviewWrap" hidden>
+     <img id="photoPreview" alt="پیش‌نمایش عکس غذا">
+     <button id="removeFoodPhoto" type="button">حذف عکس</button>
+    </div>
+    <div class="composer-bottom">
+     <div class="photo-tools">
+      <label for="foodPhoto">📷 عکس غذا</label>
+      <input id="foodPhoto" type="file" accept="image/*" capture="environment">
+     </div>
+     <button id="send" type="button">ارسال ↑</button>
+    </div>
+   </div>
+   <p class="small">آرش می‌تواند در گفت‌وگو، یادگیری و بررسی ایده‌ها همراهت باشد.</p>
+  </section>
+ </section>
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -316,44 +361,6 @@ $('send').onclick=async()=>{
  finally{$('send').disabled=false;}
 };
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
-async function runFullAssetResearch(){
- const symbol=$('marketSymbol').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{2,12}USDT$/.test(symbol)){$('marketStatus').textContent='نماد را به شکل BTCUSDT وارد کن.';return;}
- const message='برای '+symbol+' یک پژوهش جامع و به‌روز انجام بده: فاندامنتال پروژه و توکنومیکس، عرضه و آزادسازی، پذیرش و فعالیت آن‌چین، درآمد و TVL در صورت ارتباط، تیم و رقبا و امنیت؛ تحلیل تکنیکال چندبازه‌ای از 1m تا 1M با داده واقعی و کندل بسته؛ وضعیت مشتقات در صورت دسترسی؛ و ایردراپ‌های رسمی فعال یا احتمالی مرتبط با شرایط و منابع. اگر داده‌ای در دسترس نیست، صریح بگو و عدد یا ایردراپ نساز.';
- $('fullAssetResearch').disabled=true;$('send').disabled=true;
- add(message,'user');status('آرش در حال اجرای پژوهش کامل است...');
- try{
-  const payload={message};if(currentConversationId)payload.conversation_id=currentConversationId;
-  const data=await callArash(payload);currentConversationId=data.conversation_id||currentConversationId;
-  add(data.answer,'bot');await loadConversations();$('conversationList').value=currentConversationId||'';
-  $('marketStatus').textContent='پژوهش کامل انجام شد؛ جزئیات در گفت‌وگو ثبت شد.';
-  status('پژوهش کامل ذخیره شد.');
- }catch(e){$('marketStatus').textContent='خطا: '+(e.message||'ارتباط برقرار نشد.');status('پژوهش کامل ناموفق بود.');}
- finally{$('fullAssetResearch').disabled=false;$('send').disabled=false;}
-}
-$('fullAssetResearch').onclick=runFullAssetResearch;
-async function callMarket(action){
- const symbol=$('marketSymbol').value.trim().toUpperCase();
- if(!symbol){$('marketStatus').textContent='نماد معاملاتی را وارد کن.';return;}
- const ids=['marketAnalyze','paperOpen','paperClose','paperAccount','paperTrades','paperPerformance'];
- ids.forEach(id=>$(id).disabled=true);
- $('marketStatus').textContent='در حال دریافت داده و اجرای درخواست...';
- try{
-  const {data,error}=await supabase.functions.invoke('arash-market-engine',{body:{action,symbol}});
-  if(error)throw error;
-  if(data?.error)throw new Error(data.error);
-  $('marketOutput').textContent=JSON.stringify(data,null,2);
-  if(action==='analyze')$('marketStatus').textContent='تحلیل بازار دریافت شد؛ تصمیم: '+(data.market?.decision||'نامشخص')+' — '+(data.market?.analyzedAt||'');
-  else $('marketStatus').textContent='درخواست انجام شد: '+action;
- }catch(e){$('marketStatus').textContent='خطا: '+(e.message||'ارتباط برقرار نشد.');}
- finally{ids.forEach(id=>$(id).disabled=false);}
-}
-$('marketAnalyze').onclick=()=>callMarket('analyze');
-$('paperOpen').onclick=()=>callMarket('open');
-$('paperClose').onclick=()=>callMarket('close');
-$('paperAccount').onclick=()=>callMarket('account');
-$('paperTrades').onclick=()=>callMarket('trades');
-$('paperPerformance').onclick=()=>callMarket('performance');
 supabase.auth.onAuthStateChange((_event,nextSession)=>{
  // Defer Supabase calls until after the auth callback releases its internal lock.
  setTimeout(()=>{
