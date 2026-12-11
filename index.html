@@ -132,9 +132,24 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPromptEvent=event;installButton.hidden=false;});
-installButton.addEventListener('click',async()=>{if(!installPromptEvent)return;installPromptEvent.prompt();await installPromptEvent.userChoice;installPromptEvent=null;installButton.hidden=true;});
-window.addEventListener('appinstalled',()=>{installButton.hidden=true;status('آرش به صفحه برنامه‌های گوشی اضافه شد.');});
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ installPromptEvent=event;
+ if(installButton)installButton.hidden=false;
+});
+if(installButton){
+ installButton.addEventListener('click',async()=>{
+  if(!installPromptEvent)return;
+  installPromptEvent.prompt();
+  await installPromptEvent.userChoice;
+  installPromptEvent=null;
+  installButton.hidden=true;
+ });
+}
+window.addEventListener('appinstalled',()=>{
+ if(installButton)installButton.hidden=true;
+ status('آرش به صفحه برنامه‌های گوشی اضافه شد.');
+});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
 function status(t){$('status').textContent=t}
