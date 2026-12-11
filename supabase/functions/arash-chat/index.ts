@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { rankMemories } from "./memory-utils.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -457,24 +458,8 @@ Deno.serve(async (req: Request) => {
       project: "پروژه‌ها",
       temporary: "حافظه موقت",
     };
-    const memoryStopWords = new Set(["برای","این","اون","آن","یک","من","تو","ما","شما","است","هست","بود","شود","کرد","کن","چی","چیه","چطور","چگونه","درباره","میشه","میخوام","میخواهم","لطفا","خواهش"]);
-    const memoryQueryTerms = [...new Set((message.toLocaleLowerCase("fa").match(/[\p{L}\p{N}]{3,}/gu) ?? [])
-      .filter((term: string) => !memoryStopWords.has(term)))];
-    const rankedMemories = (memoryRows ?? []).map((m: any) => {
-      const content = String(m.content ?? "").toLocaleLowerCase("fa");
-      const tags = (m.tags ?? []).map((tag: string) => String(tag).toLocaleLowerCase("fa"));
-      const haystack = content + " " + tags.join(" ");
-      const overlap = memoryQueryTerms.reduce((sum: number, term: string) =>
-        sum + (tags.some((tag: string) => tag.includes(term)) ? 2 : 0) + (content.includes(term) ? 1 : 0), 0);
-      const exactPhrase = message.trim().length > 5 && content.includes(message.trim().toLocaleLowerCase("fa")) ? 5 : 0;
-      const layerBoost = m.memory_layer === "project" ? 0.8 : (m.memory_layer === "profile" ? 0.5 : 0);
-      const importance = Math.max(1, Math.min(5, Number(m.importance) || 1));
-      const confidence = Math.max(0, Math.min(1, Number(m.confidence) || 0.5));
-      const ageDays = Math.max(0, (Date.now() - new Date(m.updated_at ?? nowIso).getTime()) / 86400000);
-      const recency = 1 / (1 + ageDays / 90);
-      return { memory: m, score: overlap + exactPhrase + layerBoost + importance * 0.25 + confidence * 0.2 + recency * 0.3 };
-    }).sort((a: any, b: any) => b.score - a.score);
-    const memories = rankedMemories.slice(0, 24).map((item: any) => item.memory);
+    const rankedMemories = rankMemories(message, memoryRows ?? []);
+    const memories = rankedMemories.slice(0, 24).map((item) => item.memory);
     const memoryText = memories.map((m: any) =>
       `[لایه: ${layerNames[m.memory_layer] ?? "عمومی"}؛ نوع: ${m.memory_type}؛ اهمیت: ${m.importance}؛ اطمینان: ${m.confidence}] ${m.content}`
     ).join("\\n");
