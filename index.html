@@ -27,7 +27,15 @@ button,input,textarea,select{font:inherit}
 .new-chat:hover{background:#303642}
 #conversationList{width:100%;background:transparent;color:#d7dae1;border:1px solid #3b414c;border-radius:10px;padding:11px;outline:none}
 .sidebar-note{margin-top:auto;color:#737b89;font-size:11px;line-height:1.8;padding:8px}
-.workspace{min-width:0;min-height:0;display:flex;flex-direction:column}
+.workspace{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;isolation:isolate;overflow:hidden}
+.workspace::before{content:"";position:absolute;inset:0;z-index:-2;background:#081225 url("./assets/metaverse-bg.svg") center center/cover no-repeat;opacity:.72}
+.workspace::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,9,20,.42),rgba(5,9,20,.60) 45%,rgba(5,9,20,.82));pointer-events:none}
+.topbar{backdrop-filter:blur(18px);background:rgba(7,12,25,.48)}
+#chatpanel{position:relative;z-index:1}
+.composer{backdrop-filter:blur(22px);background:rgba(20,27,43,.82);border-color:rgba(126,184,231,.32)}
+.msg.bot{background:rgba(11,19,36,.48);backdrop-filter:blur(12px);border-color:rgba(129,190,236,.2)}
+.msg.user{background:rgba(39,55,81,.84);border-color:rgba(132,181,230,.26)}
+.small{color:#b2c2d8}
 .topbar{height:66px;flex:0 0 66px;border-bottom:1px solid #292e37;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;background:#0e1016}
 .top-title{font-size:15px;color:#e4e6eb;font-weight:700}
 .top-actions{display:flex;align-items:center;gap:8px;min-width:0}
@@ -68,13 +76,15 @@ button:disabled{opacity:.55;cursor:wait}
  .app-shell{grid-template-columns:1fr}
  .sidebar{display:none}
  .topbar{height:auto;min-height:0;flex:0 0 auto;padding:10px 12px;display:flex;flex-direction:column;align-items:stretch;gap:7px}
- .top-title{display:none}
+ .top-title{display:flex;align-items:center;gap:8px;font-size:14px;color:#e9d5a2}.top-title::before{content:'✧';color:#7de4ff;font-size:22px}
  .top-actions{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:6px}
  #status{max-width:none;width:100%;font-size:10px;text-align:center;white-space:normal}
  #signed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
  #who{grid-column:1/-1;text-align:center;font-size:11px;padding:2px 0}
  #signed button{font-size:11px;padding:9px 4px;white-space:nowrap}
  #chatpanel{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+ .workspace::before{background-position:center center;opacity:.56}
+ .workspace::after{background:linear-gradient(180deg,rgba(5,9,20,.5),rgba(5,9,20,.64) 45%,rgba(5,9,20,.86))}
  #chat{padding:12px 2px 18px}
  .msg{max-width:94%;font-size:14px}
  .name-setup{width:100%;max-width:100%;padding:19px 16px;font-size:14px;line-height:1.95;border-radius:18px}
