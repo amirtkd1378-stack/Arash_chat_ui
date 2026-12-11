@@ -277,7 +277,7 @@ async function runTextModelWithFallback(args: {
       const systemText = compactMessages
         .filter((item: any) => item.role === "system")
         .map((item: any) => String(item.content ?? ""))
-        .join("\\n\\n");
+        .join("\n\n");
       const requestHeaders: Record<string, string> = {
         "Content-Type": "application/json",
         ...(provider.headers ?? {}),
