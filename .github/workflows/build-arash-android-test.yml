@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - design/clean-arash-chat-menu
+    paths:
+      - 'android-app/**'
   workflow_dispatch:
 
 permissions:
