@@ -1,10 +1,17 @@
-name: Build private Arash Android APK
+name: Build Arash Android app
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-arash-android.yml'
+      - 'android-app/**'
+      - 'icons/arash-mark.svg'
   workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build:
@@ -30,9 +37,63 @@ jobs:
         working-directory: android-app
         run: npm install
 
+      - name: Retrieve stable Arash signing key
+        id: signing
+        env:
+          RELEASE_FUNCTION_URL: https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-release-upload
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
+          OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
+          KEY_RESPONSE=$(curl -sS -w '\\n%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$RELEASE_FUNCTION_URL")
+          KEY_STATUS=$(printf '%s' "$KEY_RESPONSE" | tail -n1)
+          KEY_BODY=$(printf '%s' "$KEY_RESPONSE" | sed '$d')
+          if [ "$KEY_STATUS" = "200" ]; then
+            KEY_URL=$(echo "$KEY_BODY" | jq -r '.download_url')
+            curl -fsSL "$KEY_URL" -o "$HOME/.android/debug.keystore"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          elif [ "$KEY_STATUS" = "404" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Arash Debug,O=Arash,C=US" -keyalg RSA -keysize 2048 -validity 10000
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not retrieve the stable Arash signing key."
+            echo "$KEY_BODY"
+            exit 1
+          fi
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|Alias name:'
+
       - name: Generate Android project
         working-directory: android-app
         run: npx cap add android
+
+      - name: Configure original Arash package and stable signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android-app/android/app/build.gradle")
+          s = p.read_text()
+          if 'applicationId "com.amir.arash"' not in s:
+              raise SystemExit("Unexpected Android applicationId; refusing to build")
+          signing = '''    signingConfigs {
+                  arashStable {
+                      storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          '''
+          if "signingConfigs {" in s:
+              raise SystemExit("Unexpected signing configuration; refusing to overwrite it")
+          s = s.replace("    buildTypes {", signing + "    buildTypes {\\n        debug { signingConfig signingConfigs.arashStable }", 1)
+          s, code_count = re.subn(r'versionCode\\s+\\d+', 'versionCode 4', s, count=1)
+          s, name_count = re.subn(r'versionName\\s+"[^"]+"', 'versionName "1.0.3"', s, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set Android versionCode/versionName")
+          p.write_text(s)
+          PY
 
       - name: Prepare Arash app icon
         run: |
@@ -46,31 +107,41 @@ jobs:
         working-directory: android-app
         run: npx capacitor-assets generate --android
 
-      - name: Build APK
+      - name: Build and verify APK
         working-directory: android-app/android
         run: |
+          set -euo pipefail
           chmod +x gradlew
           ./gradlew assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          KEY_FP=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk '/SHA256:/{print $2}')
+          APK_FP=$(keytool -printcert -jarfile "$APK" | awk '/SHA256:/{print $2}')
+          echo "Signing key SHA256: $KEY_FP"
+          echo "APK certificate SHA256: $APK_FP"
+          test "$KEY_FP" = "$APK_FP"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK" | grep -Fx "com.amir.arash"
+          sha256sum "$APK"
 
-      - name: Encrypt APK for private handoff
+      - name: Upload production APK to private Supabase Storage
         env:
-          APK_PASSWORD: ${{ secrets.ARASH_APK_PASSWORD }}
+          RELEASE_FUNCTION_URL: https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-release-upload
+          GENERATED_SIGNING_KEY: ${{ steps.signing.outputs.generated }}
         run: |
-          if [ -z "$APK_PASSWORD" ]; then
-            echo "::error::Add the repository secret ARASH_APK_PASSWORD before running this workflow."
-            exit 1
+          set -euo pipefail
+          APK_PATH="android-app/android/app/build/outputs/apk/debug/app-debug.apk"
+          APK_SHA=$(sha256sum "$APK_PATH" | awk '{print $1}')
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
+          OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
+          FORM_ARGS=(-F "apk=@$APK_PATH;type=application/vnd.android.package-archive" -F "version=1.0.3" -F "channel=production" -F "sha256=$APK_SHA")
+          if [ "$GENERATED_SIGNING_KEY" = "true" ]; then
+            FORM_ARGS+=(-F "keystore=@$HOME/.android/debug.keystore;type=application/octet-stream")
           fi
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-          mkdir -p private-output
-          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash.apk
-          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Private.zip private-output/Arash.apk
-          rm -rf private-output
+          curl -fsS -X POST "$RELEASE_FUNCTION_URL" -H "Authorization: Bearer $OIDC_TOKEN" "${FORM_ARGS[@]}"
 
-      - name: Upload encrypted package (short retention)
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Arash-Android-Private
-          path: Arash-Android-Private.zip
-          retention-days: 2
+          name: Arash-Android-Production-1.0.3
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
           if-no-files-found: error
