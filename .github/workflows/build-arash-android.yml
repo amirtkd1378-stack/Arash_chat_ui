@@ -67,6 +67,37 @@ jobs:
         working-directory: android-app
         run: npx cap add android
 
+      - name: Register Arash Google OAuth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android-app/android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          match = re.search(r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>', s)
+          if not match:
+              raise SystemExit("MainActivity was not found; refusing to register OAuth deep link")
+          opening = match.group(0)
+          if 'android:launchMode=' not in opening:
+              s = s[:match.start()] + opening[:-1] + ' android:launchMode="singleTask">' + s[match.end():]
+          if 'android:scheme="com.amir.arash"' not in s:
+              intent_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="com.amir.arash" android:host="auth" android:path="/callback" />
+                  </intent-filter>
+              """
+              activity_end = s.find("</activity>", match.start())
+              if activity_end < 0:
+                  raise SystemExit("MainActivity closing tag was not found")
+              s = s[:activity_end] + intent_filter + s[activity_end:]
+          p.write_text(s)
+          if 'android:launchMode="singleTask"' not in s or 'android:scheme="com.amir.arash"' not in s:
+              raise SystemExit("OAuth deep-link manifest verification failed")
+          PY
+
       - name: Configure original Arash package and stable signing
         run: |
           python3 - <<'PY'
@@ -88,8 +119,8 @@ jobs:
           if "signingConfigs {" in s:
               raise SystemExit("Unexpected signing configuration; refusing to overwrite it")
           s = s.replace("    buildTypes {", signing + "    buildTypes {\n        debug { signingConfig signingConfigs.arashStable }", 1)
-          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 4', s, count=1)
-          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.3"', s, count=1)
+          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 5', s, count=1)
+          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.4"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName")
           p.write_text(s)
@@ -132,7 +163,7 @@ jobs:
           APK_SHA=$(sha256sum "$APK_PATH" | awk '{print $1}')
           OIDC_RESPONSE=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
           OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
-          FORM_ARGS=(-F "apk=@$APK_PATH;type=application/vnd.android.package-archive" -F "version=1.0.3" -F "channel=production" -F "sha256=$APK_SHA")
+          FORM_ARGS=(-F "apk=@$APK_PATH;type=application/vnd.android.package-archive" -F "version=1.0.4" -F "channel=production" -F "sha256=$APK_SHA")
           if [ "$GENERATED_SIGNING_KEY" = "true" ]; then
             FORM_ARGS+=(-F "keystore=@$HOME/.android/debug.keystore;type=application/octet-stream")
           fi
@@ -141,7 +172,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Arash-Android-Production-1.0.3
+          name: Arash-Android-Production-1.0.4
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
