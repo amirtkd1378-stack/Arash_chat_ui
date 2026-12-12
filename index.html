@@ -273,6 +273,8 @@ async function checkForAppUpdate(){
   const response=await fetch('./app-update.json?check='+Date.now(),{cache:'no-store'});
   if(!response.ok)return;
   const release=await response.json();
+  const expectedChannel=installed.id==='com.amir.arash.beta'?'beta':'production';
+  if(release.channel!==expectedChannel)return;
   if(!release.version||compareVersions(release.version,installed.version)<=0||!release.download_url)return;
   updateRequired=true;
   $('updateNotes').textContent=release.notes||'نسخهٔ تازهٔ آرش آمادهٔ دریافت است.';
