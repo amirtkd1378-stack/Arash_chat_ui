@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@capacitor/android": "6.2.1",
-    "@capacitor/core": "6.2.1"
+    "@capacitor/core": "6.2.1",
+    "@capacitor/app": "6.0.2",
+    "@arash/updater": "file:./plugins/arash-updater"
   },
   "devDependencies": {
     "@capacitor/cli": "6.2.1",

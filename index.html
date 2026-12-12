@@ -46,6 +46,14 @@ button,input,textarea,select{font:inherit}
 #installApp{border:1px solid #d9b35f;background:linear-gradient(135deg,#f2d28b,#dca64d);color:#151923;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}#installApp[hidden]{display:none!important}
 #auth[hidden],#signed[hidden],#chatpanel[hidden]{display:none!important}
 #auth{display:none}
+#updateNotice{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto 0;width:calc(100% - 48px);max-width:900px;padding:14px 16px;border:1px solid rgba(111,202,255,.35);border-radius:16px;background:linear-gradient(120deg,rgba(18,53,82,.97),rgba(19,37,62,.97));box-shadow:0 12px 34px #02081275}
+#updateNotice[hidden]{display:none!important}
+.update-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.update-copy strong{color:#eaf8ff;font-size:14px}
+.update-copy span{color:#a9c6df;font-size:12px;line-height:1.6}
+.update-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.update-actions button{border:0;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer}
+#updateNow{background:linear-gradient(120deg,#d9f5ff,#8fd7ff);color:#092039}
 #chatpanel{flex:1;min-height:0;display:flex;flex-direction:column;max-width:900px;width:100%;margin:0 auto;padding:20px 28px 18px}
 #chat{flex:1;min-height:0;overflow-y:auto;padding:18px 6px 28px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.95;padding:13px 17px;border-radius:18px;margin:0;max-width:min(82%,720px);font-size:15px}
@@ -83,6 +91,9 @@ button:disabled{opacity:.55;cursor:wait}
  #signed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
  #who{grid-column:1/-1;text-align:center;font-size:11px;padding:2px 0}
  #signed button{font-size:11px;padding:9px 4px;white-space:nowrap}
+ #updateNotice{width:calc(100% - 20px);margin:10px auto 0;padding:11px 12px;gap:8px}
+ .update-copy strong{font-size:12px}.update-copy span{font-size:10px}
+ .update-actions button{padding:8px 9px;font-size:10px}
  #chatpanel{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
  .workspace::before{background-position:center center;opacity:.56}
  .workspace::after{background:linear-gradient(180deg,rgba(5,9,20,.5),rgba(5,9,20,.64) 45%,rgba(5,9,20,.86))}
@@ -98,26 +109,92 @@ button:disabled{opacity:.55;cursor:wait}
  #send{padding:10px 16px;font-size:14px;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Arash refreshed chat navigation */
+:root{--bg:#07111f;--side:#0c1a2d;--panel:#10243a;--line:rgba(151,190,224,.16);--text:#eef7ff;--muted:#9bb1c8;--gold:#f2ce83;--blue:#78cfff}
+body{background:var(--bg)}
+.app-shell{grid-template-columns:292px minmax(0,1fr);gap:0;background:radial-gradient(ellipse at 70% 0%,#102846 0,transparent 45%),#07111f}
+.sidebar{position:relative;z-index:5;padding:24px 18px;background:linear-gradient(180deg,rgba(12,28,48,.98),rgba(7,17,31,.98));border-left:1px solid rgba(130,190,230,.13);gap:18px;box-shadow:12px 0 36px #02081235}
+.brand{padding:5px 5px 20px;border-bottom:1px solid var(--line);gap:13px}
+.brand-mark{width:48px;height:48px;flex:0 0 48px;color:var(--gold);filter:drop-shadow(0 0 13px #62cfff55)}
+.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:14px}
+.brand-title{font-size:20px;letter-spacing:2.5px;color:#eaf7ff}
+.brand-sub{font-size:11px;color:#93b5d2}
+.new-chat{border:1px solid rgba(116,207,255,.38);background:linear-gradient(120deg,#17466b,#15304e);color:#f3fbff;border-radius:15px;padding:14px 15px;text-align:center;font-weight:700;box-shadow:0 8px 22px #06101d80;transition:.2s}
+.new-chat:hover{background:linear-gradient(120deg,#1c5b86,#1a3e62);transform:translateY(-1px)}
+.sidebar-section-title{font-size:11px;font-weight:700;letter-spacing:.4px;color:#829db8;padding:4px 7px 0}
+#conversationList{width:100%;min-height:48px;background:#0d2035;color:#e2effb;border:1px solid rgba(141,187,222,.2);border-radius:13px;padding:12px 14px;outline:none;box-shadow:inset 0 1px #ffffff08}
+#conversationList:focus{border-color:#69c7ff;box-shadow:0 0 0 3px #55bfff20}
+.sidebar-note{margin-top:auto;color:#7792ac;font-size:11px;line-height:1.9;padding:13px 9px;border-top:1px solid var(--line)}
+.workspace{background:transparent}
+.topbar{height:76px;flex-basis:76px;padding:0 30px;background:rgba(7,17,31,.72);border-bottom:1px solid var(--line);backdrop-filter:blur(20px)}
+.top-title{display:flex;align-items:center;gap:12px;color:#eaf6ff;font-size:16px}
+.top-title:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#69d6ff;box-shadow:0 0 12px #69d6ff}
+.top-actions{gap:10px}
+#status{color:#9cb6cf;max-width:300px}
+#signed{gap:8px}
+#signed button{border:1px solid rgba(147,190,222,.2);background:#122943;color:#e8f5ff;border-radius:11px;padding:9px 13px;transition:.2s}
+#signed button:hover{background:#1a3b5d;border-color:#65caff70}
+#googleLogin{background:#163a59!important;border-color:#5bbfff55!important}
+#installApp{border:0;background:linear-gradient(120deg,#f5d998,#d8a94f);box-shadow:0 5px 18px #d9a84c25}
+#chatpanel{max-width:960px;padding:26px 32px 22px}
+#chat{padding:20px 8px 30px;gap:16px}
+.msg{border-radius:20px;padding:14px 18px;box-shadow:0 7px 22px #0002}
+.msg.user{background:linear-gradient(135deg,#193b5e,#172d49);border:1px solid #6bbcff25}
+.msg.bot{background:rgba(12,28,48,.66);border:1px solid #78cfff22}
+.composer{border:1px solid rgba(126,194,235,.24);border-radius:23px;background:rgba(11,28,47,.92);box-shadow:0 18px 48px #02081270;padding:13px 14px 10px}
+#message{color:#f2f8ff}
+#message::placeholder{color:#819bb5}
+.photo-tools label{background:#142f4a;border:1px solid #70bde733;border-radius:12px;color:#dceeff}
+#send{background:linear-gradient(120deg,#d9f5ff,#8fd7ff);color:#092039;border-radius:13px;padding:11px 22px}
+.small{color:#819bb5}
+#menuToggle{display:none}
+#sidebarBackdrop{display:none}
+@media(max-width:760px){
+ .app-shell{grid-template-columns:1fr}
+ .sidebar{display:flex;position:fixed;top:0;bottom:0;right:0;width:min(84vw,320px);height:100dvh;transform:translateX(105%);transition:transform .24s ease;z-index:30;padding:22px 18px;box-shadow:-18px 0 45px #0008}
+ .sidebar.open{transform:translateX(0)}
+ #sidebarBackdrop{display:block;position:fixed;inset:0;background:#0208129c;backdrop-filter:blur(3px);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}
+ #sidebarBackdrop.open{opacity:1;pointer-events:auto}
+ .topbar{height:auto;min-height:68px;flex:0 0 auto;padding:10px 13px;display:flex;flex-direction:row;align-items:center;gap:9px}
+ .top-title{font-size:14px;flex:1}
+ #menuToggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #75caff40;border-radius:12px;background:#102b46;color:#dff5ff;font-size:19px;cursor:pointer}
+ .top-actions{width:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+ #status{max-width:42vw;font-size:9px;text-align:left;white-space:normal}
+ #signed{display:flex;gap:4px;justify-content:flex-end}
+ #signed button{font-size:10px;padding:7px 8px}
+ #who{display:none}
+ #installApp{font-size:10px;padding:7px 9px}
+ #chatpanel{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+ #chat{padding:12px 2px 18px}
+ .msg{max-width:94%;font-size:14px;padding:12px 14px}
+ .composer{border-radius:18px;padding:10px}
+ #message{min-height:68px;font-size:14px}
+ .photo-tools label{padding:9px 10px;font-size:11px}
+ #send{padding:10px 15px;font-size:13px}
+ .small{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,#sidebarBackdrop,.new-chat{transition:none}}
+
 </style>
 </head><body>
 <main class="app-shell">
- <aside class="sidebar">
+ <aside class="sidebar" id="sidebar">
   <div class="brand">
-   <div class="brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-     <path d="M60 34C43 23 23 18 5 20c13 7 22 17 30 28-12-5-23-6-32-3 17 11 34 15 52 13M60 34c17-11 37-16 55-14-13 7-22 17-30 28 12-5 23-6 32-3-17 11-34 15-52 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-     <circle cx="60" cy="24" r="10" stroke="currentColor" stroke-width="3"/><path d="M60 34v34m-13-19 13 8 13-8m-26 20h26m-26 8h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M49 15l11-10 11 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    </svg>
+   <div class="brand-mark" aria-hidden="true"><img src="./icons/arash-mark.svg" alt="">
+    
    </div>
    <div><div class="brand-title">ARASH</div><div class="brand-sub">همراه هوشمند پارسی</div></div>
   </div>
   <button id="newChat" class="new-chat" type="button">＋ گفت‌وگوی تازه</button>
+  <div class="sidebar-section-title">گفت‌وگوهای اخیر</div>
   <select id="conversationList" aria-label="گفتگوهای قبلی"><option value="">گفتگوی تازه</option></select>
   <div class="sidebar-note">آرش؛ فضای اختصاصی گفت‌وگو، یادگیری و اندیشه.</div>
  </aside>
+ <div id="sidebarBackdrop" aria-hidden="true"></div>
  <section class="workspace">
   <header class="topbar">
-   <div class="top-title">گفت‌وگو با آرش</div>
+   <div class="top-title"><button id="menuToggle" type="button" aria-label="باز کردن منو">☰</button><span>گفت‌وگو با آرش</span></div>
    <div class="top-actions">
     <div id="status" role="status">در حال آماده‌سازی آرش...</div>
     <button id="installApp" type="button" hidden>نصب آرش</button>
@@ -130,6 +207,10 @@ button:disabled{opacity:.55;cursor:wait}
     </div>
    </div>
   </header>
+  <section id="updateNotice" hidden role="status" aria-live="polite">
+   <div class="update-copy"><strong>نسخهٔ جدید آرش آماده است</strong><span id="updateNotes">بهبودهایی برای تجربهٔ بهتر آماده شده است.</span></div>
+   <div class="update-actions"><button id="updateNow" type="button">به‌روزرسانی</button></div>
+  </section>
   <section id="accountPanel" hidden></section>
   <section id="chatpanel" hidden>
    <div id="chat" aria-live="polite"></div>
@@ -151,8 +232,11 @@ button:disabled{opacity:.55;cursor:wait}
   </section>
  </section>
 </main>
+<script type="importmap">{"imports":{"@capacitor/core":"https://esm.sh/@capacitor/core@6.2.1"}}</script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { ArashUpdater } from './arash-updater.js';
+import { App } from 'https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
@@ -174,8 +258,95 @@ window.addEventListener('appinstalled',()=>{
  if(installButton)installButton.hidden=true;
  status('آرش به صفحه برنامه‌های گوشی اضافه شد.');
 });
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
+async function clearNativeServiceWorker(){
+ if(!window.Capacitor?.isNativePlatform?.()||!('serviceWorker' in navigator))return true;
+ try{
+  const registrations=await navigator.serviceWorker.getRegistrations();
+  const hadController=!!navigator.serviceWorker.controller;
+  if(registrations.length)await Promise.all(registrations.map(registration=>registration.unregister()));
+  if(hadController&&!sessionStorage.getItem('arashNativeSwCleared')){
+   sessionStorage.setItem('arashNativeSwCleared','1');
+   window.location.reload();
+   return false;
+  }
+ }catch(error){console.warn('Native service worker cleanup:',error);}
+ return true;
+}
+if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
+let updateRequired=false;
+function compareVersions(a,b){
+ const aa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),bb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);
+ for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x!==y)return x-y;}
+ return 0;
+}
+async function checkForAppUpdate(){
+ try{
+  if(!window.Capacitor?.isNativePlatform?.())return;
+  if(!window.Capacitor?.isPluginAvailable?.('App'))return;
+  if(!await clearNativeServiceWorker())return;
+  const installed=await App.getInfo();
+  const response=await fetch('./app-update.json?check='+Date.now(),{cache:'no-store'});
+  if(!response.ok)return;
+  const release=await response.json();
+  const expectedChannel=installed.id==='com.amir.arash.beta'?'beta':'production';
+  if(release.channel!==expectedChannel)return;
+  if(!release.version||compareVersions(release.version,installed.version)<=0||!release.download_url)return;
+  updateRequired=true;
+  $('updateNotes').textContent=release.notes||'نسخهٔ تازهٔ آرش آمادهٔ دریافت است.';
+  $('updateNotice').hidden=false;
+  $('chatpanel').hidden=true;
+  let downloadedFilePath='';
+  let progressHandle=null;
+  $('updateNow').onclick=async()=>{
+   const button=$('updateNow');
+   button.disabled=true;
+   try{
+    if(!downloadedFilePath){
+     const {data:{session}}=await supabase.auth.getSession();
+     if(!session?.access_token)throw new Error('برای دریافت نسخهٔ جدید، ابتدا وارد حساب آرش شو.');
+     button.textContent='در حال آماده‌سازی دریافت...';
+     const ticket=await fetch(release.download_url,{
+      method:'GET',
+      headers:{Authorization:'Bearer '+session.access_token,apikey:'sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh'},
+      cache:'no-store'
+     });
+     if(!ticket.ok)throw new Error('دریافت مجوز دانلود انجام نشد. دوباره تلاش کن.');
+     const downloadInfo=await ticket.json();
+     if(!downloadInfo.download_url||!downloadInfo.sha256)throw new Error('اطلاعات امن فایل به‌روزرسانی کامل نیست.');
+     progressHandle=await ArashUpdater.addListener('downloadProgress',progress=>{
+      const percent=progress.total>0?Math.min(100,Math.floor(progress.bytes/progress.total*100)):0;
+      button.textContent=progress.total>0?'در حال دریافت نسخهٔ جدید '+percent+'٪':'در حال دریافت نسخهٔ جدید...';
+     });
+     const result=await ArashUpdater.downloadApk({
+      url:downloadInfo.download_url,
+      sha256:downloadInfo.sha256
+     });
+     downloadedFilePath=result.filePath;
+     if(progressHandle){await progressHandle.remove();progressHandle=null;}
+    }
+    const permission=await ArashUpdater.canInstallUnknownApps();
+    if(!permission.granted){
+     button.textContent='فعال‌کردن اجازهٔ نصب';
+     $('updateNotes').textContent='برای ادامه، اجازهٔ نصب آرش را در تنظیمات اندروید فعال کن؛ سپس همین دکمه را دوباره بزن.';
+     button.disabled=false;
+     await ArashUpdater.openInstallUnknownAppsSettings();
+     return;
+    }
+    button.textContent='در حال بازکردن نصب‌کنندهٔ اندروید...';
+    await ArashUpdater.installApk({filePath:downloadedFilePath});
+    button.textContent='منتظر تأیید اندروید...';
+   }catch(error){
+    console.error('Arash update failed:',error);
+    if(progressHandle){try{await progressHandle.remove();}catch{}progressHandle=null;}
+    $('updateNotes').textContent=error?.message||'به‌روزرسانی انجام نشد. دوباره تلاش کن.';
+    button.textContent='تلاش دوباره';
+    button.disabled=false;
+   }
+  };
+ }catch(error){console.warn('Arash update check unavailable:',error);}
+}
+await checkForAppUpdate();
 function status(t){$('status').textContent=t}
 function add(text,kind){
  const d=document.createElement('div');d.className='msg '+kind;
@@ -199,7 +370,7 @@ function showSession(session){
  const yes=!!session;
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
- $('chatpanel').hidden=!yes;
+ $('chatpanel').hidden=!yes||updateRequired;
  if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
 $('googleLogin').onclick=async()=>{
@@ -376,8 +547,11 @@ async function activateSession(session){
   throw error;
  }
 }
-$('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
-$('newChat').onclick=()=>{currentConversationId=null;persistActiveConversation();$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
+$('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);closeChatMenu();}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
+function closeChatMenu(){ $('sidebar').classList.remove('open'); $('sidebarBackdrop').classList.remove('open'); }
+$('menuToggle').onclick=()=>{ $('sidebar').classList.add('open'); $('sidebarBackdrop').classList.add('open'); };
+$('sidebarBackdrop').onclick=closeChatMenu;
+$('newChat').onclick=()=>{closeChatMenu();currentConversationId=null;persistActiveConversation();$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
 $('send').onclick=async()=>{
  const message=$('message').value.trim(),imageData=selectedFoodImage;
  if(!message&&!imageData)return;

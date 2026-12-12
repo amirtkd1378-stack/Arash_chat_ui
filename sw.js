@@ -1,4 +1,4 @@
-const CACHE_NAME = "arash-shell-v5";
+const CACHE_NAME = "arash-shell-v6";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/arash-mark.svg", "./assets/metaverse-bg.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -11,6 +11,10 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/app-update.json")) {
+    event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
+  }
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
       const copy = response.clone();
