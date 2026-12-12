@@ -258,7 +258,21 @@ window.addEventListener('appinstalled',()=>{
  if(installButton)installButton.hidden=true;
  status('آرش به صفحه برنامه‌های گوشی اضافه شد.');
 });
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
+async function clearNativeServiceWorker(){
+ if(!window.Capacitor?.isNativePlatform?.()||!('serviceWorker' in navigator))return true;
+ try{
+  const registrations=await navigator.serviceWorker.getRegistrations();
+  const hadController=!!navigator.serviceWorker.controller;
+  if(registrations.length)await Promise.all(registrations.map(registration=>registration.unregister()));
+  if(hadController&&!sessionStorage.getItem('arashNativeSwCleared')){
+   sessionStorage.setItem('arashNativeSwCleared','1');
+   window.location.reload();
+   return false;
+  }
+ }catch(error){console.warn('Native service worker cleanup:',error);}
+ return true;
+}
+if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
 let updateRequired=false;
 function compareVersions(a,b){
@@ -269,6 +283,7 @@ function compareVersions(a,b){
 async function checkForAppUpdate(){
  try{
   if(!window.Capacitor?.isNativePlatform?.())return;
+  if(!await clearNativeServiceWorker())return;
   const installed=await App.getInfo();
   const response=await fetch('./app-update.json?check='+Date.now(),{cache:'no-store'});
   if(!response.ok)return;
