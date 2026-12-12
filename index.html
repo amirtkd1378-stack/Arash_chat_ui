@@ -43,7 +43,7 @@ button,input,textarea,select{font:inherit}
 #signed button{width:auto;margin:0;padding:8px 11px;border-radius:9px;background:#252a34;color:#e8eaf0;border:1px solid #414753;cursor:pointer}
 #googleLogin{background:#252a34!important;color:#e8eaf0!important}
 #status{font-size:11px;color:#8e9aab;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#installApp{border:1px solid #d9b35f;background:linear-gradient(135deg,#f2d28b,#dca64d);color:#151923;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}#installApp[hidden]{display:none!important}
+#installApp{border:1px solid #d9b35f;background:linear-gradient(135deg,#f2d28b,#dca64d);color:#151923;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}#installApp[hidden],#creatorBetaInstall[hidden]{display:none!important}#creatorBetaInstall{border:1px solid #72c9ff;background:linear-gradient(135deg,#d9f5ff,#8fd7ff);color:#092039;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer}#creatorBetaStatus{font-size:11px;color:#a9c6df;max-width:180px}
 #auth[hidden],#signed[hidden],#chatpanel[hidden]{display:none!important}
 #auth{display:none}
 #updateNotice{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto 0;width:calc(100% - 48px);max-width:900px;padding:14px 16px;border:1px solid rgba(111,202,255,.35);border-radius:16px;background:linear-gradient(120deg,rgba(18,53,82,.97),rgba(19,37,62,.97));box-shadow:0 12px 34px #02081275}
@@ -210,6 +210,7 @@ body{background:var(--bg)}
     <div id="auth" hidden></div>
     <div id="signed" hidden>
      <span id="who"></span>
+     <button id="creatorBetaInstall" type="button" hidden>نصب آرش آزمایشی کنار نسخه فعلی</button><span id="creatorBetaStatus" role="status"></span>
      <button id="googleLogin" type="button">اتصال Google</button><button id="creatorLogin" type="button">ورود حساب خالق</button>
      <button id="changeAssistantName" type="button">نام دستیار</button>
      <button id="logout" type="button">خروج</button>
@@ -390,6 +391,7 @@ function showSession(session){
  const yes=!!session;
  const isCreator=!!session&&String(session.user.email||'').toLowerCase()===CREATOR_EMAIL;
  if($('creatorLogin'))$('creatorLogin').hidden=isCreator;
+ if($('creatorBetaInstall'))$('creatorBetaInstall').hidden=!(isCreator&&window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.isPluginAvailable?.('ArashUpdater'));
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes||updateRequired;
@@ -416,6 +418,52 @@ $('googleLogin').onclick=async()=>{
  }
 };
 
+$('creatorBetaInstall').onclick=async()=>{
+ const button=$('creatorBetaInstall');
+ const statusNode=$('creatorBetaStatus');
+ let progressHandle=null;
+ button.disabled=true;button.textContent='در حال آماده‌سازی...';
+ statusNode.textContent='در حال بررسی مجوز حساب خالق';
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session||String(session.user.email||'').toLowerCase()!==CREATOR_EMAIL)throw new Error('ابتدا با حساب خالق وارد آرش شو.');
+  const ticket=await fetch('https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-app-update',{
+   method:'GET',
+   headers:{Authorization:'Bearer '+session.access_token,apikey:'sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh'},
+   cache:'no-store'
+  });
+  if(!ticket.ok){
+   const failure=await ticket.json().catch(()=>({}));
+   if(ticket.status===403&&failure.error==='update_access_not_granted')throw new Error('مجوز دریافت نسخه برای این حساب فعال نیست.');
+   throw new Error('گرفتن لینک امن دانلود ناموفق بود. دوباره تلاش کن.');
+  }
+  const info=await ticket.json();
+  if(!info.download_url||!info.sha256)throw new Error('اطلاعات فایل انتشار کامل نیست.');
+  statusNode.textContent='در حال دریافت فایل آزمایشی...';
+  progressHandle=await ArashUpdater.addListener('downloadProgress',progress=>{
+   const percent=progress.total>0?Math.min(100,Math.floor(progress.bytes/progress.total*100)):0;
+   button.textContent=progress.total>0?'دریافت '+percent+'٪':'در حال دریافت...';
+  });
+  const result=await ArashUpdater.downloadApk({url:info.download_url,sha256:info.sha256});
+  if(progressHandle){await progressHandle.remove();progressHandle=null;}
+  const permission=await ArashUpdater.canInstallUnknownApps();
+  if(!permission.granted){
+   statusNode.textContent='اجازه نصب را فعال کن و دوباره همین دکمه را بزن.';
+   button.textContent='فعال‌کردن اجازه نصب';
+   button.disabled=false;
+   await ArashUpdater.openInstallUnknownAppsSettings();
+   return;
+  }
+  statusNode.textContent='فایل دریافت شد؛ نصب‌کننده اندروید باز می‌شود.';
+  await ArashUpdater.installApk({filePath:result.filePath});
+ }catch(error){
+  if(progressHandle){try{await progressHandle.remove();}catch{}}
+  statusNode.textContent=error?.message||'دریافت نسخه آزمایشی ناموفق بود.';
+  button.textContent='تلاش دوباره';
+  button.disabled=false;
+ }
+};
 $('creatorLogin').onclick=()=>{
  $('creatorAuthPanel').hidden=false;
  $('creatorAuthStatus').textContent='برای حفظ حساب مهمان، ورود خالق جداگانه انجام می‌شود؛ گفتگوهای مهمان پاک نمی‌شوند.';
