@@ -154,7 +154,11 @@ button:disabled{opacity:.55;cursor:wait}
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
-const nativeAppModule = window.Capacitor?.isNativePlatform?.() ? await import('https://esm.sh/@capacitor/app@6.0.2') : null;
+let nativeAppModule=null;
+if(window.Capacitor?.isNativePlatform?.()){
+ try{nativeAppModule=await import('https://esm.sh/@capacitor/app@6.0.2?deps=@capacitor/core@6.2.1');}
+ catch(error){console.warn('Capacitor App plugin unavailable:',error);}
+}
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
 window.addEventListener('beforeinstallprompt',event=>{
@@ -410,7 +414,7 @@ async function handleNativeAuthCallback(rawUrl){
    if(!params.has(key))params.set(key,value);
   }
   const authError=params.get('error_description')||params.get('error');
-  if(authError)throw new Error(decodeURIComponent(authError.replace(/\+/g,' ')));
+  if(authError)throw new Error(authError);
   const code=params.get('code');
   let sessionData;
   if(code){
