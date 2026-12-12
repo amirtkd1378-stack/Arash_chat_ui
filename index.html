@@ -307,7 +307,7 @@ async function checkForAppUpdate(){
      button.textContent='در حال آماده‌سازی دریافت...';
      const ticket=await fetch(release.download_url,{
       method:'GET',
-      headers:{Authorization:'Bearer '+session.access_token},
+      headers:{Authorization:'Bearer '+session.access_token,apikey:'sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh'},
       cache:'no-store'
      });
      if(!ticket.ok)throw new Error('دریافت مجوز دانلود انجام نشد. دوباره تلاش کن.');
