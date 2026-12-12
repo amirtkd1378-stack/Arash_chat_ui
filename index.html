@@ -398,21 +398,23 @@ function showSession(session){
 }
 $('googleLogin').onclick=async()=>{
  const button=$('googleLogin');
- button.disabled=true;status('در حال اتصال حساب Google به همین حساب آرش...');
+ button.disabled=true;status('در حال اتصال یا ورود با حساب Google...');
  try{
   const {data:{session},error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
-  if(!session)throw new Error('نشست فعالی پیدا نشد. صفحه را دوباره باز کن.');
-  if(session.user.is_anonymous){
-   const redirectTo=window.location.origin+window.location.pathname;
+  const redirectTo=window.location.origin+window.location.pathname;
+  if(session?.user?.is_anonymous){
+   // Keep the current guest identity and its conversations when linking succeeds.
    const {error}=await supabase.auth.linkIdentity({provider:'google',options:{redirectTo}});
    if(error)throw error;
   }else{
-   status('این حساب از قبل دائمی است.');
-   button.disabled=false;
+   // A permanent email account must be able to complete Google OAuth too.
+   // Supabase automatically links matching verified email identities.
+   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+   if(error)throw error;
   }
  }catch(e){
-  status('اتصال Google انجام نشد: '+(e.message||'برای حفظ گفتگوی مهمان، حساب جداگانه‌ای جایگزین نشد.'));
+  status('اتصال یا ورود با Google انجام نشد: '+(e.message||'خطای نامشخص'));
   button.disabled=false;
  }
 };
