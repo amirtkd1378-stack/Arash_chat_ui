@@ -1,0 +1,1 @@
+Build trigger for the isolated beta package. This does not change the production app or production update channel.
