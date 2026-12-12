@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build:
@@ -33,19 +34,64 @@ jobs:
         working-directory: android-app
         run: npm install
 
+      - name: Configure isolated beta app
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("android-app/capacitor.config.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["appId"] = "com.amir.arash.beta"
+          data["appName"] = "آرش آزمایشی"
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Prepare stable private Android signing key
+        id: signing
+        env:
+          RELEASE_FUNCTION_URL: https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-release-upload
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          OIDC_RESPONSE=$(curl -fsS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
+          OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
+          KEY_RESPONSE=$(curl -sS -w '\n%{http_code}' \
+            -H "Authorization: Bearer $OIDC_TOKEN" "$RELEASE_FUNCTION_URL")
+          KEY_STATUS=$(printf '%s' "$KEY_RESPONSE" | tail -n1)
+          KEY_BODY=$(printf '%s' "$KEY_RESPONSE" | sed '$d')
+          if [ "$KEY_STATUS" = "200" ]; then
+            KEY_URL=$(echo "$KEY_BODY" | jq -r '.download_url')
+            curl -fsSL "$KEY_URL" -o "$HOME/.android/debug.keystore"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          elif [ "$KEY_STATUS" = "404" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -dname "CN=Arash Debug,O=Arash,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not retrieve the private Arash signing key."
+            echo "$KEY_BODY"
+            exit 1
+          fi
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|Alias name:'
+
       - name: Generate Android project and register native plugins
         working-directory: android-app
         run: npx cap add android
 
-      - name: Set test build version
+      - name: Set beta build version
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android-app/android/app/build.gradle")
           s = p.read_text()
-          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 2', s, count=1)
-          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.1"', s, count=1)
+          s, code_count = re.subn(r'versionCode\\s+\\d+', 'versionCode 2', s, count=1)
+          s, name_count = re.subn(r'versionName\\s+"[^"]+"', 'versionName "1.0.1"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName")
           p.write_text(s)
@@ -71,6 +117,31 @@ jobs:
           keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Upload APK and signing key to private Supabase Storage
+        env:
+          RELEASE_FUNCTION_URL: https://epfnpyynmyxgtndoncah.supabase.co/functions/v1/arash-release-upload
+          GENERATED_SIGNING_KEY: ${{ steps.signing.outputs.generated }}
+        run: |
+          set -euo pipefail
+          APK_PATH="android-app/android/app/build/outputs/apk/debug/app-debug.apk"
+          APK_SHA=$(sha256sum "$APK_PATH" | awk '{print $1}')
+          OIDC_RESPONSE=$(curl -fsS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
+          OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
+          FORM_ARGS=(
+            -F "apk=@$APK_PATH;type=application/vnd.android.package-archive"
+            -F "version=1.0.1"
+            -F "channel=beta"
+            -F "sha256=$APK_SHA"
+          )
+          if [ "$GENERATED_SIGNING_KEY" = "true" ]; then
+            FORM_ARGS+=(-F "keystore=@$HOME/.android/debug.keystore;type=application/octet-stream")
+          fi
+          curl -fsS -X POST "$RELEASE_FUNCTION_URL" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            "${FORM_ARGS[@]}"
+
       - name: Encrypt APK for private handoff
         env:
           APK_PASSWORD: ${{ secrets.ARASH_APK_PASSWORD }}
@@ -82,8 +153,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           mkdir -p private-output
-          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash.apk
-          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash.apk
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta.apk
+          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta.apk
           rm -rf private-output
 
       - name: Upload encrypted test package
