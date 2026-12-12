@@ -232,8 +232,11 @@ body{background:var(--bg)}
   </section>
  </section>
 </main>
+<script type="importmap">{"imports":{"@capacitor/core":"https://esm.sh/@capacitor/core@6.2.1"}}</script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { registerPlugin } from '@capacitor/core';
+const ArashUpdater = registerPlugin('ArashUpdater');
 import { App } from 'https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
 let installPromptEvent=null;
@@ -276,7 +279,54 @@ async function checkForAppUpdate(){
   $('updateNotes').textContent=release.notes||'نسخهٔ تازهٔ آرش آمادهٔ دریافت است.';
   $('updateNotice').hidden=false;
   $('chatpanel').hidden=true;
-  $('updateNow').onclick=()=>{if(release.download_url){$('updateNow').disabled=true;$('updateNow').textContent='در حال باز کردن دانلود...';window.open(release.download_url,'_system');}};
+  let downloadedFilePath='';
+  let progressHandle=null;
+  $('updateNow').onclick=async()=>{
+   const button=$('updateNow');
+   button.disabled=true;
+   try{
+    if(!downloadedFilePath){
+     const {data:{session}}=await supabase.auth.getSession();
+     if(!session?.access_token)throw new Error('برای دریافت نسخهٔ جدید، ابتدا وارد حساب آرش شو.');
+     button.textContent='در حال آماده‌سازی دریافت...';
+     const ticket=await fetch(release.download_url,{
+      method:'GET',
+      headers:{Authorization:'Bearer '+session.access_token},
+      cache:'no-store'
+     });
+     if(!ticket.ok)throw new Error('دریافت مجوز دانلود انجام نشد. دوباره تلاش کن.');
+     const downloadInfo=await ticket.json();
+     if(!downloadInfo.download_url||!downloadInfo.sha256)throw new Error('اطلاعات امن فایل به‌روزرسانی کامل نیست.');
+     progressHandle=await ArashUpdater.addListener('downloadProgress',progress=>{
+      const percent=progress.total>0?Math.min(100,Math.floor(progress.bytes/progress.total*100)):0;
+      button.textContent=progress.total>0?'در حال دریافت نسخهٔ جدید '+percent+'٪':'در حال دریافت نسخهٔ جدید...';
+     });
+     const result=await ArashUpdater.downloadApk({
+      url:downloadInfo.download_url,
+      sha256:downloadInfo.sha256
+     });
+     downloadedFilePath=result.filePath;
+     if(progressHandle){await progressHandle.remove();progressHandle=null;}
+    }
+    const permission=await ArashUpdater.canInstallUnknownApps();
+    if(!permission.granted){
+     button.textContent='فعال‌کردن اجازهٔ نصب';
+     $('updateNotes').textContent='برای ادامه، اجازهٔ نصب آرش را در تنظیمات اندروید فعال کن؛ سپس همین دکمه را دوباره بزن.';
+     button.disabled=false;
+     await ArashUpdater.openInstallUnknownAppsSettings();
+     return;
+    }
+    button.textContent='در حال بازکردن نصب‌کنندهٔ اندروید...';
+    await ArashUpdater.installApk({filePath:downloadedFilePath});
+    button.textContent='منتظر تأیید اندروید...';
+   }catch(error){
+    console.error('Arash update failed:',error);
+    if(progressHandle){try{await progressHandle.remove();}catch{}progressHandle=null;}
+    $('updateNotes').textContent=error?.message||'به‌روزرسانی انجام نشد. دوباره تلاش کن.';
+    button.textContent='تلاش دوباره';
+    button.disabled=false;
+   }
+  };
  }catch(error){console.warn('Arash update check unavailable:',error);}
 }
 await checkForAppUpdate();
