@@ -255,7 +255,7 @@ body{background:var(--bg)}
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { ArashUpdater } from './arash-updater.js';
 import { App } from 'https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core';
-const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
+const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh',{auth:{flowType:'pkce'}});
 const CREATOR_EMAIL='amirkaboi2016@gmail.com';
 const NATIVE_AUTH_REDIRECT='com.amir.arash://auth/callback';
 let pendingNativeAuthUrl=null;
