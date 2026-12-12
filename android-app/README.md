@@ -20,3 +20,7 @@ npx cap sync android
 Open the generated `android` project in Android Studio or AndroidIDE, then build an APK using the Build APK action.
 
 Do not put Supabase service-role keys, Cloudflare API tokens, user data, or a distributable APK in this public repository. The frontend may use only the public Supabase publishable/anon key protected by database policies.
+
+## Private beta updater
+
+The isolated beta package is built as `com.amir.arash.beta`, version 1.0.2 (versionCode 3), and signed with the persisted private beta key. Release APKs are uploaded to the private Supabase `app-releases` bucket; the public repository contains no APK or signing key.
