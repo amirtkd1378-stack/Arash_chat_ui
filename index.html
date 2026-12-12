@@ -45,7 +45,7 @@ button,input,textarea,select{font:inherit}
 #status{font-size:11px;color:#8e9aab;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #installApp{border:1px solid #d9b35f;background:linear-gradient(135deg,#f2d28b,#dca64d);color:#151923;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}#installApp[hidden]{display:none!important}
 #auth[hidden],#signed[hidden],#chatpanel[hidden]{display:none!important}
-#auth{display:none}
+#auth{display:block}
 #updateNotice{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto 0;width:calc(100% - 48px);max-width:900px;padding:14px 16px;border:1px solid rgba(111,202,255,.35);border-radius:16px;background:linear-gradient(120deg,rgba(18,53,82,.97),rgba(19,37,62,.97));box-shadow:0 12px 34px #02081275}
 #updateNotice[hidden]{display:none!important}
 .update-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -177,14 +177,13 @@ body{background:var(--bg)}
 @media(prefers-reduced-motion:reduce){.sidebar,#sidebarBackdrop,.new-chat{transition:none}}
 
 
-#creatorAuthPanel{position:relative;z-index:3;width:calc(100% - 32px);max-width:640px;margin:12px auto;padding:16px;border:1px solid rgba(116,207,255,.3);border-radius:16px;background:rgba(12,30,50,.97);box-shadow:0 12px 34px #02081275}
-#creatorAuthPanel[hidden]{display:none!important}
-#creatorAuthPanel p{margin:0 0 10px;color:#c4d8eb;font-size:13px;line-height:1.8}
-.creator-auth-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#creatorOtp{flex:1;min-width:150px;padding:11px 12px;border:1px solid #52677d;border-radius:10px;background:#07182a;color:#f2f8ff;letter-spacing:5px;text-align:center;font-size:18px}
-.creator-auth-row button{border:0;border-radius:10px;padding:10px 13px;background:#bceaff;color:#092039;font-weight:800;cursor:pointer}
-.creator-auth-row button.secondary{background:#203b56;color:#e3f2ff;border:1px solid #54728e}
-#creatorAuthStatus{display:block;margin-top:9px;color:#a9c6df;font-size:12px;line-height:1.7}
+#auth{width:min(440px,calc(100% - 28px));margin:18px auto;padding:20px;border:1px solid rgba(116,207,255,.3);border-radius:16px;background:rgba(12,30,50,.97);box-shadow:0 12px 34px #02081275}
+#auth h3{margin:0 0 8px;color:#e8f5ff}
+#auth p{margin:0 0 14px;color:#c4d8eb;font-size:13px;line-height:1.8}
+#loginEmail,#loginOtp{box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border:1px solid #52677d;border-radius:10px;background:#07182a;color:#f2f8ff}
+#auth button{margin:6px 4px 0 0;padding:10px 13px;border:0;border-radius:10px;background:#bceaff;color:#092039;font-weight:800;cursor:pointer}
+#auth button.secondary{background:#203b56;color:#e3f2ff;border:1px solid #54728e}
+#loginStatus{display:block;margin-top:10px;color:#a9c6df;font-size:12px;line-height:1.7}
 </style>
 </head><body>
 <main class="app-shell">
@@ -207,22 +206,26 @@ body{background:var(--bg)}
    <div class="top-actions">
     <div id="status" role="status">در حال آماده‌سازی آرش...</div>
     <button id="installApp" type="button" hidden>نصب آرش</button>
-    <div id="auth" hidden></div>
+    <div id="auth" hidden>
+      <h3>ورود به آرش</h3>
+      <p>ایمیل خودت را وارد کن و کد ورود را دریافت کن. حساب خالق فقط با جیمیل تأییدشدهٔ امیر شناخته می‌شود؛ بقیه کاربران حساب عادی خواهند داشت.</p>
+      <input id="loginEmail" type="email" autocomplete="email" placeholder="ایمیل">
+      <button id="sendLoginCode" type="button">ارسال کد ورود</button>
+      <input id="loginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="کد ارسال‌شده به ایمیل">
+      <button id="verifyLoginCode" type="button">تأیید و ورود</button>
+      <button id="guestLogin" class="secondary" type="button">ادامه به‌عنوان مهمان</button>
+      <span id="loginStatus" aria-live="polite"></span>
+     </div>
     <div id="signed" hidden>
      <span id="who"></span>
-     <button id="googleLogin" type="button">اتصال Google</button><button id="creatorLogin" type="button">ورود حساب خالق</button>
+     <button id="googleLogin" type="button">اتصال Google</button>
      <button id="changeAssistantName" type="button">نام دستیار</button>
      <button id="logout" type="button">خروج</button>
     </div>
    </div>
   </header>
 
-  <section id="creatorAuthPanel" hidden aria-live="polite">
-   <p>ورود امن حساب خالق آرش<br><strong>amirkaboi2016@gmail.com</strong><br>برای ورود، کد یک‌بارمصرفی که به همین ایمیل فرستاده می‌شود را وارد کن. حساب مهمان و گفتگوهایش حذف نمی‌شوند.</p>
-   <div class="creator-auth-row"><input id="creatorOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="کد ایمیل"><button id="sendCreatorCode" type="button">ارسال کد</button><button id="verifyCreatorCode" type="button">تأیید و ورود</button><button id="closeCreatorAuth" class="secondary" type="button">بستن</button></div>
-   <span id="creatorAuthStatus"></span>
-  </section>
-  <section id="updateNotice" hidden role="status" aria-live="polite">
+remove creator panel  <section id="updateNotice" hidden role="status" aria-live="polite">
    <div class="update-copy"><strong>نسخهٔ جدید آرش آماده است</strong><span id="updateNotes">بهبودهایی برای تجربهٔ بهتر آماده شده است.</span></div>
    <div class="update-actions"><button id="updateNow" type="button">به‌روزرسانی</button></div>
   </section>
@@ -388,8 +391,6 @@ function add(text,kind){
 }
 function showSession(session){
  const yes=!!session;
- const isCreator=!!session&&String(session.user.email||'').toLowerCase()===CREATOR_EMAIL;
- if($('creatorLogin'))$('creatorLogin').hidden=isCreator;
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes||updateRequired;
@@ -416,38 +417,43 @@ $('googleLogin').onclick=async()=>{
  }
 };
 
-$('creatorLogin').onclick=()=>{
- $('creatorAuthPanel').hidden=false;
- $('creatorAuthStatus').textContent='برای حفظ حساب مهمان، ورود خالق جداگانه انجام می‌شود؛ گفتگوهای مهمان پاک نمی‌شوند.';
-};
-$('closeCreatorAuth').onclick=()=>{$('creatorAuthPanel').hidden=true;};
-$('sendCreatorCode').onclick=async()=>{
- const button=$('sendCreatorCode');button.disabled=true;
- $('creatorAuthStatus').textContent='در حال ارسال کد ورود به ایمیل خالق...';
+$('sendLoginCode').onclick=async()=>{
+ const email=$('loginEmail').value.trim().toLowerCase();
+ if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){$('loginStatus').textContent='یک ایمیل معتبر وارد کن.';return;}
+ const button=$('sendLoginCode');button.disabled=true;
+ $('loginStatus').textContent='در حال ارسال کد ورود...';
  try{
-  const {error}=await supabase.auth.signInWithOtp({email:CREATOR_EMAIL,options:{shouldCreateUser:false}});
+  const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
   if(error)throw error;
-  $('creatorAuthStatus').textContent='درخواست ارسال شد. صندوق ورودی و پوشهٔ هرزنامهٔ '+CREATOR_EMAIL+' را بررسی کن و کد را اینجا وارد کن.';
-  $('creatorOtp').focus();
- }catch(error){
-  $('creatorAuthStatus').textContent='ارسال کد انجام نشد: '+(error.message||'خطای نامشخص');
- }finally{button.disabled=false;}
+  $('loginStatus').textContent='کد ورود به '+email+' ارسال شد. صندوق ورودی و هرزنامه را بررسی کن.';
+  $('loginOtp').focus();
+ }catch(e){$('loginStatus').textContent='ارسال کد ناموفق بود: '+(e.message||'خطای نامشخص');}
+ finally{button.disabled=false;}
 };
-$('verifyCreatorCode').onclick=async()=>{
- const token=$('creatorOtp').value.trim();
- if(!token){$('creatorAuthStatus').textContent='ابتدا کد ارسال‌شده به ایمیل را وارد کن.';return;}
- const button=$('verifyCreatorCode');button.disabled=true;
- $('creatorAuthStatus').textContent='در حال بررسی کد و ورود به حساب خالق...';
+$('verifyLoginCode').onclick=async()=>{
+ const email=$('loginEmail').value.trim().toLowerCase(),token=$('loginOtp').value.trim();
+ if(!email||!token){$('loginStatus').textContent='ایمیل و کد ورود را وارد کن.';return;}
+ const button=$('verifyLoginCode');button.disabled=true;
+ $('loginStatus').textContent='در حال تأیید ایمیل و ورود...';
  try{
-  const {data,error}=await supabase.auth.verifyOtp({email:CREATOR_EMAIL,token,type:'email'});
+  const {data,error}=await supabase.auth.verifyOtp({email,token,type:'email'});
   if(error)throw error;
-  if(!data.session||data.user?.email?.toLowerCase()!==CREATOR_EMAIL){await supabase.auth.signOut();throw new Error('حساب تأییدشده با حساب خالق مطابقت ندارد.');}
-  $('creatorAuthStatus').textContent='ورود خالق موفق بود. در حال بارگذاری گفتگوهای همین حساب...';
-  $('creatorAuthPanel').hidden=true;
-  $('creatorOtp').value='';
- }catch(error){
-  $('creatorAuthStatus').textContent='ورود انجام نشد: '+(error.message||'کد نامعتبر یا منقضی شده است.');
- }finally{button.disabled=false;}
+  if(!data.session)throw new Error('نشست ورود ساخته نشد.');
+  $('loginOtp').value='';
+  $('loginStatus').textContent=email===CREATOR_EMAIL?'ورود حساب خالق تأیید شد.':'ورود موفق بود.';
+ }catch(e){$('loginStatus').textContent='ورود انجام نشد: '+(e.message||'کد نامعتبر یا منقضی شده است.');}
+ finally{button.disabled=false;}
+};
+$('guestLogin').onclick=async()=>{
+ const button=$('guestLogin');button.disabled=true;
+ $('loginStatus').textContent='در حال ساخت حساب مهمان...';
+ try{
+  const {data,error}=await supabase.auth.signInAnonymously();
+  if(error)throw error;
+  if(!data.session)throw new Error('حساب مهمان ساخته نشد.');
+  await activateSession(data.session);
+ }catch(e){$('loginStatus').textContent='ورود مهمان انجام نشد: '+(e.message||'تنظیمات حساب مهمان را بررسی کنید.');}
+ finally{button.disabled=false;}
 };
 
 $('logout').onclick=async()=>{await supabase.auth.signOut();activeSessionUserId=null;currentConversationId=null;$('chat').replaceChildren();$('conversationList').replaceChildren();showSession(null);status('از حساب خارج شدی.');};
@@ -645,16 +651,7 @@ if(initialSessionError)status('خواندن نشست ورود ناموفق بو�
 else if(session){
  try{await activateSession(session);}catch(e){showSession(session);status('نشست پیدا شد، اما بارگذاری گفتگوها خطا داشت: '+(e.message||'خطای نامشخص'));}
 }else{
- status('اولین ورود: در حال ساخت حساب مهمان مخصوص همین دستگاه...');
- try{
-  const {data,error}=await supabase.auth.signInAnonymously();
-  if(error)throw error;
-  if(!data.session)throw new Error('نشست مهمان ساخته نشد.');
-  await activateSession(data.session);
-  status('آرش آماده است. حساب مهمان ساخته شد؛ هر زمان خواستی می‌توانی Google را به همین حساب وصل کنی.');
- }catch(e){
-  showSession(null);
-  status('ورود خودکار مهمان انجام نشد: '+(e.message||'ورود ناشناس در تنظیمات Supabase فعال نیست.'));
- }
+ showSession(null);
+ status('برای شروع، با ایمیل وارد شو یا به‌عنوان مهمان ادامه بده.');
 }
 </script></body></html>
