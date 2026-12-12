@@ -311,7 +311,11 @@ async function checkForAppUpdate(){
       headers:{Authorization:'Bearer '+session.access_token,apikey:'sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh'},
       cache:'no-store'
      });
-     if(!ticket.ok)throw new Error('دریافت مجوز دانلود انجام نشد. دوباره تلاش کن.');
+     if(!ticket.ok){
+      const failure=await ticket.json().catch(()=>({}));
+      if(ticket.status===403&&failure.error==='update_access_not_granted')throw new Error('این نسخه هنوز برای حساب شما فعال نشده است.');
+      throw new Error('دریافت مجوز دانلود انجام نشد. دوباره تلاش کن.');
+     }
      const downloadInfo=await ticket.json();
      if(!downloadInfo.download_url||!downloadInfo.sha256)throw new Error('اطلاعات امن فایل به‌روزرسانی کامل نیست.');
      progressHandle=await ArashUpdater.addListener('downloadProgress',progress=>{
