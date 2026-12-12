@@ -54,7 +54,6 @@ button,input,textarea,select{font:inherit}
 .update-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .update-actions button{border:0;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer}
 #updateNow{background:linear-gradient(120deg,#d9f5ff,#8fd7ff);color:#092039}
-#updateLater{background:rgba(255,255,255,.08);color:#d5e7f5;border:1px solid #ffffff1c}
 #chatpanel{flex:1;min-height:0;display:flex;flex-direction:column;max-width:900px;width:100%;margin:0 auto;padding:20px 28px 18px}
 #chat{flex:1;min-height:0;overflow-y:auto;padding:18px 6px 28px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.95;padding:13px 17px;border-radius:18px;margin:0;max-width:min(82%,720px);font-size:15px}
@@ -210,7 +209,7 @@ body{background:var(--bg)}
   </header>
   <section id="updateNotice" hidden role="status" aria-live="polite">
    <div class="update-copy"><strong>نسخهٔ جدید آرش آماده است</strong><span id="updateNotes">بهبودهایی برای تجربهٔ بهتر آماده شده است.</span></div>
-   <div class="update-actions"><button id="updateNow" type="button">به‌روزرسانی</button><button id="updateLater" type="button" aria-label="بعداً">بعداً</button></div>
+   <div class="update-actions"><button id="updateNow" type="button">به‌روزرسانی</button></div>
   </section>
   <section id="accountPanel" hidden></section>
   <section id="chatpanel" hidden>
@@ -259,6 +258,7 @@ window.addEventListener('appinstalled',()=>{
 });
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
+let updateRequired=false;
 function compareVersions(a,b){
  const aa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),bb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);
  for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x!==y)return x-y;}
@@ -272,15 +272,14 @@ async function checkForAppUpdate(){
   if(!response.ok)return;
   const release=await response.json();
   if(!release.version||compareVersions(release.version,installed.version)<=0||!release.download_url)return;
-  const dismissedKey='arash.dismissedUpdate.'+release.version;
-  if(localStorage.getItem(dismissedKey)==='1')return;
+  updateRequired=true;
   $('updateNotes').textContent=release.notes||'نسخهٔ تازهٔ آرش آمادهٔ دریافت است.';
   $('updateNotice').hidden=false;
-  $('updateNow').onclick=()=>{if(release.download_url)window.open(release.download_url,'_system');};
-  $('updateLater').onclick=()=>{localStorage.setItem(dismissedKey,'1');$('updateNotice').hidden=true;};
+  $('chatpanel').hidden=true;
+  $('updateNow').onclick=()=>{if(release.download_url){$('updateNow').disabled=true;$('updateNow').textContent='در حال باز کردن دانلود...';window.open(release.download_url,'_system');}};
  }catch(error){console.warn('Arash update check unavailable:',error);}
 }
-checkForAppUpdate();
+await checkForAppUpdate();
 function status(t){$('status').textContent=t}
 function add(text,kind){
  const d=document.createElement('div');d.className='msg '+kind;
@@ -304,7 +303,7 @@ function showSession(session){
  const yes=!!session;
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
- $('chatpanel').hidden=!yes;
+ $('chatpanel').hidden=!yes||updateRequired;
  if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
 $('googleLogin').onclick=async()=>{
