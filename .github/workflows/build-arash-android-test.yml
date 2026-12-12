@@ -178,7 +178,7 @@ jobs:
           sudo apt-get install -y p7zip-full
           mkdir -p private-output
           cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta-1.0.2.apk
-          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta.apk
+          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta-1.0.2.apk
           rm -rf private-output
 
       - name: Upload encrypted test package
