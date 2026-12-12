@@ -98,26 +98,92 @@ button:disabled{opacity:.55;cursor:wait}
  #send{padding:10px 16px;font-size:14px;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Arash refreshed chat navigation */
+:root{--bg:#07111f;--side:#0c1a2d;--panel:#10243a;--line:rgba(151,190,224,.16);--text:#eef7ff;--muted:#9bb1c8;--gold:#f2ce83;--blue:#78cfff}
+body{background:var(--bg)}
+.app-shell{grid-template-columns:292px minmax(0,1fr);gap:0;background:radial-gradient(ellipse at 70% 0%,#102846 0,transparent 45%),#07111f}
+.sidebar{position:relative;z-index:5;padding:24px 18px;background:linear-gradient(180deg,rgba(12,28,48,.98),rgba(7,17,31,.98));border-left:1px solid rgba(130,190,230,.13);gap:18px;box-shadow:12px 0 36px #02081235}
+.brand{padding:5px 5px 20px;border-bottom:1px solid var(--line);gap:13px}
+.brand-mark{width:48px;height:48px;flex:0 0 48px;color:var(--gold);filter:drop-shadow(0 0 13px #62cfff55)}
+.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:14px}
+.brand-title{font-size:20px;letter-spacing:2.5px;color:#eaf7ff}
+.brand-sub{font-size:11px;color:#93b5d2}
+.new-chat{border:1px solid rgba(116,207,255,.38);background:linear-gradient(120deg,#17466b,#15304e);color:#f3fbff;border-radius:15px;padding:14px 15px;text-align:center;font-weight:700;box-shadow:0 8px 22px #06101d80;transition:.2s}
+.new-chat:hover{background:linear-gradient(120deg,#1c5b86,#1a3e62);transform:translateY(-1px)}
+.sidebar-section-title{font-size:11px;font-weight:700;letter-spacing:.4px;color:#829db8;padding:4px 7px 0}
+#conversationList{width:100%;min-height:48px;background:#0d2035;color:#e2effb;border:1px solid rgba(141,187,222,.2);border-radius:13px;padding:12px 14px;outline:none;box-shadow:inset 0 1px #ffffff08}
+#conversationList:focus{border-color:#69c7ff;box-shadow:0 0 0 3px #55bfff20}
+.sidebar-note{margin-top:auto;color:#7792ac;font-size:11px;line-height:1.9;padding:13px 9px;border-top:1px solid var(--line)}
+.workspace{background:transparent}
+.topbar{height:76px;flex-basis:76px;padding:0 30px;background:rgba(7,17,31,.72);border-bottom:1px solid var(--line);backdrop-filter:blur(20px)}
+.top-title{display:flex;align-items:center;gap:12px;color:#eaf6ff;font-size:16px}
+.top-title:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#69d6ff;box-shadow:0 0 12px #69d6ff}
+.top-actions{gap:10px}
+#status{color:#9cb6cf;max-width:300px}
+#signed{gap:8px}
+#signed button{border:1px solid rgba(147,190,222,.2);background:#122943;color:#e8f5ff;border-radius:11px;padding:9px 13px;transition:.2s}
+#signed button:hover{background:#1a3b5d;border-color:#65caff70}
+#googleLogin{background:#163a59!important;border-color:#5bbfff55!important}
+#installApp{border:0;background:linear-gradient(120deg,#f5d998,#d8a94f);box-shadow:0 5px 18px #d9a84c25}
+#chatpanel{max-width:960px;padding:26px 32px 22px}
+#chat{padding:20px 8px 30px;gap:16px}
+.msg{border-radius:20px;padding:14px 18px;box-shadow:0 7px 22px #0002}
+.msg.user{background:linear-gradient(135deg,#193b5e,#172d49);border:1px solid #6bbcff25}
+.msg.bot{background:rgba(12,28,48,.66);border:1px solid #78cfff22}
+.composer{border:1px solid rgba(126,194,235,.24);border-radius:23px;background:rgba(11,28,47,.92);box-shadow:0 18px 48px #02081270;padding:13px 14px 10px}
+#message{color:#f2f8ff}
+#message::placeholder{color:#819bb5}
+.photo-tools label{background:#142f4a;border:1px solid #70bde733;border-radius:12px;color:#dceeff}
+#send{background:linear-gradient(120deg,#d9f5ff,#8fd7ff);color:#092039;border-radius:13px;padding:11px 22px}
+.small{color:#819bb5}
+#menuToggle{display:none}
+#sidebarBackdrop{display:none}
+@media(max-width:760px){
+ .app-shell{grid-template-columns:1fr}
+ .sidebar{display:flex;position:fixed;top:0;bottom:0;right:0;width:min(84vw,320px);height:100dvh;transform:translateX(105%);transition:transform .24s ease;z-index:30;padding:22px 18px;box-shadow:-18px 0 45px #0008}
+ .sidebar.open{transform:translateX(0)}
+ #sidebarBackdrop{display:block;position:fixed;inset:0;background:#0208129c;backdrop-filter:blur(3px);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}
+ #sidebarBackdrop.open{opacity:1;pointer-events:auto}
+ .topbar{height:auto;min-height:68px;flex:0 0 auto;padding:10px 13px;display:flex;flex-direction:row;align-items:center;gap:9px}
+ .top-title{font-size:14px;flex:1}
+ #menuToggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #75caff40;border-radius:12px;background:#102b46;color:#dff5ff;font-size:19px;cursor:pointer}
+ .top-actions{width:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+ #status{max-width:42vw;font-size:9px;text-align:left;white-space:normal}
+ #signed{display:flex;gap:4px;justify-content:flex-end}
+ #signed button{font-size:10px;padding:7px 8px}
+ #who{display:none}
+ #installApp{font-size:10px;padding:7px 9px}
+ #chatpanel{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+ #chat{padding:12px 2px 18px}
+ .msg{max-width:94%;font-size:14px;padding:12px 14px}
+ .composer{border-radius:18px;padding:10px}
+ #message{min-height:68px;font-size:14px}
+ .photo-tools label{padding:9px 10px;font-size:11px}
+ #send{padding:10px 15px;font-size:13px}
+ .small{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,#sidebarBackdrop,.new-chat{transition:none}}
+
 </style>
 </head><body>
 <main class="app-shell">
  <aside class="sidebar">
   <div class="brand">
-   <div class="brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 120 90" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-     <path d="M60 34C43 23 23 18 5 20c13 7 22 17 30 28-12-5-23-6-32-3 17 11 34 15 52 13M60 34c17-11 37-16 55-14-13 7-22 17-30 28 12-5 23-6 32-3-17 11-34 15-52 13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-     <circle cx="60" cy="24" r="10" stroke="currentColor" stroke-width="3"/><path d="M60 34v34m-13-19 13 8 13-8m-26 20h26m-26 8h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M49 15l11-10 11 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    </svg>
+   <div class="brand-mark" aria-hidden="true"><img src="./icons/arash-mark.svg" alt="">
+    
    </div>
    <div><div class="brand-title">ARASH</div><div class="brand-sub">همراه هوشمند پارسی</div></div>
   </div>
   <button id="newChat" class="new-chat" type="button">＋ گفت‌وگوی تازه</button>
+  <div class="sidebar-section-title">گفت‌وگوهای اخیر</div>
   <select id="conversationList" aria-label="گفتگوهای قبلی"><option value="">گفتگوی تازه</option></select>
   <div class="sidebar-note">آرش؛ فضای اختصاصی گفت‌وگو، یادگیری و اندیشه.</div>
  </aside>
+ <div id="sidebarBackdrop" aria-hidden="true"></div>
  <section class="workspace">
   <header class="topbar">
-   <div class="top-title">گفت‌وگو با آرش</div>
+   <div class="top-title"><button id="menuToggle" type="button" aria-label="باز کردن منو">☰</button><span>گفت‌وگو با آرش</span></div>
    <div class="top-actions">
     <div id="status" role="status">در حال آماده‌سازی آرش...</div>
     <button id="installApp" type="button" hidden>نصب آرش</button>
@@ -376,8 +442,11 @@ async function activateSession(session){
   throw error;
  }
 }
-$('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
-$('newChat').onclick=()=>{currentConversationId=null;persistActiveConversation();$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
+$('conversationList').onchange=async()=>{try{await loadHistory($('conversationList').value||null);closeChatMenu();}catch(e){status('بارگذاری گفتگو ناموفق: '+(e.message||'خطای نامشخص'));}};
+function closeChatMenu(){ $('sidebar').classList.remove('open'); $('sidebarBackdrop').classList.remove('open'); }
+$('menuToggle').onclick=()=>{ $('sidebar').classList.add('open'); $('sidebarBackdrop').classList.add('open'); };
+$('sidebarBackdrop').onclick=closeChatMenu;
+$('newChat').onclick=()=>{closeChatMenu();currentConversationId=null;persistActiveConversation();$('conversationList').value='';$('chat').replaceChildren();clearFoodPhoto();status('گفتگوی تازه آماده است.');};
 $('send').onclick=async()=>{
  const message=$('message').value.trim(),imageData=selectedFoodImage;
  if(!message&&!imageData)return;
