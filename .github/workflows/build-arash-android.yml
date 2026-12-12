@@ -34,6 +34,10 @@ jobs:
         working-directory: android-app
         run: npx cap add android
 
+      - name: Register Arash OAuth deep link
+        working-directory: android-app
+        run: python3 scripts/add-deep-link.py
+
       - name: Prepare Arash app icon
         run: |
           sudo apt-get update
