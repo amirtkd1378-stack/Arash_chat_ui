@@ -283,6 +283,7 @@ function compareVersions(a,b){
 async function checkForAppUpdate(){
  try{
   if(!window.Capacitor?.isNativePlatform?.())return;
+  if(!window.Capacitor?.isPluginAvailable?.('App'))return;
   if(!await clearNativeServiceWorker())return;
   const installed=await App.getInfo();
   const response=await fetch('./app-update.json?check='+Date.now(),{cache:'no-store'});
