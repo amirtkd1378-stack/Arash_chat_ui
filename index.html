@@ -257,6 +257,32 @@ import { ArashUpdater } from './arash-updater.js';
 import { App } from 'https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
 const CREATOR_EMAIL='amirkaboi2016@gmail.com';
+const NATIVE_AUTH_REDIRECT='com.amir.arash://auth/callback';
+let pendingNativeAuthUrl=null;
+async function completeNativeAuth(url){
+ try{
+  const callback=new URL(url);
+  if(callback.protocol!=='com.amir.arash:'||callback.hostname!=='auth'||callback.pathname!=='/callback')return;
+  const callbackError=callback.searchParams.get('error_description')||callback.searchParams.get('error');
+  if(callbackError)throw new Error(callbackError);
+  const {data,error}=await supabase.auth.exchangeCodeForSession(url);
+  if(error)throw error;
+  if(!data.session)throw new Error('نشست ورود از گوگل دریافت نشد.');
+  await activateSession(data.session);
+  status('ورود گوگل با موفقیت به همین برنامهٔ آرش برگشت.');
+ }catch(error){
+  console.error('Native Google callback failed:',error);
+  status('بازگشت ورود گوگل ناموفق بود: '+(error?.message||'خطای نامشخص'));
+ }
+}
+App.addListener('appUrlOpen',event=>{
+ if(event?.url?.startsWith('com.amir.arash://auth/callback')){
+  setTimeout(()=>completeNativeAuth(event.url),0);
+ }
+});
+const nativeLaunch=await App.getLaunchUrl();
+if(nativeLaunch?.url?.startsWith('com.amir.arash://auth/callback'))pendingNativeAuthUrl=nativeLaunch.url;
+
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
 window.addEventListener('beforeinstallprompt',event=>{
@@ -403,7 +429,7 @@ $('googleLogin').onclick=async()=>{
  try{
   const {error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
-  const redirectTo=window.location.origin+window.location.pathname;
+  const redirectTo=window.Capacitor?.isNativePlatform?.()?NATIVE_AUTH_REDIRECT:(window.location.origin+window.location.pathname);
   // Do not link an existing creator Google identity to a guest account.
   // OAuth sign-in lets Supabase resolve the already-registered verified email.
   const {error}=await supabase.auth.signInWithOAuth({
@@ -653,5 +679,10 @@ else if(session){
 }else{
  showSession(null);
  status('برای شروع، با ایمیل وارد شو یا به‌عنوان مهمان ادامه بده.');
+}
+if(pendingNativeAuthUrl){
+ const callbackUrl=pendingNativeAuthUrl;
+ pendingNativeAuthUrl=null;
+ await completeNativeAuth(callbackUrl);
 }
 </script></body></html>
