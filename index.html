@@ -154,6 +154,7 @@ button:disabled{opacity:.55;cursor:wait}
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh');
+const nativeAppModule = window.Capacitor?.isNativePlatform?.() ? await import('https://esm.sh/@capacitor/app@6.0.2') : null;
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
 window.addEventListener('beforeinstallprompt',event=>{
@@ -210,7 +211,7 @@ $('googleLogin').onclick=async()=>{
   if(sessionError)throw sessionError;
   if(!session)throw new Error('نشست فعالی پیدا نشد. صفحه را دوباره باز کن.');
   if(session.user.is_anonymous){
-   const redirectTo=window.location.origin+window.location.pathname;
+   const redirectTo=window.Capacitor?.isNativePlatform?.()?'com.amir.arash://auth/callback':window.location.origin+window.location.pathname;
    const {error}=await supabase.auth.linkIdentity({provider:'google',options:{redirectTo}});
    if(error)throw error;
   }else{
@@ -400,6 +401,42 @@ $('send').onclick=async()=>{
  finally{$('send').disabled=false;}
 };
 $('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click();}});
+async function handleNativeAuthCallback(rawUrl){
+ if(!rawUrl||!rawUrl.startsWith('com.amir.arash://auth/callback'))return;
+ try{
+  const callbackUrl=new URL(rawUrl);
+  const params=new URLSearchParams(callbackUrl.hash.replace(/^#/,''));
+  for(const [key,value] of new URLSearchParams(callbackUrl.search)){
+   if(!params.has(key))params.set(key,value);
+  }
+  const authError=params.get('error_description')||params.get('error');
+  if(authError)throw new Error(decodeURIComponent(authError.replace(/\+/g,' ')));
+  const code=params.get('code');
+  let sessionData;
+  if(code){
+   const result=await supabase.auth.exchangeCodeForSession(code);
+   if(result.error)throw result.error;
+   sessionData=result.data;
+  }else{
+   const access_token=params.get('access_token');
+   const refresh_token=params.get('refresh_token');
+   if(!access_token||!refresh_token)return;
+   const result=await supabase.auth.setSession({access_token,refresh_token});
+   if(result.error)throw result.error;
+   sessionData=result.data;
+  }
+  if(sessionData?.session)await activateSession(sessionData.session);
+  status('حساب Google به حساب آرش متصل شد. گفتگوهای قبلی باید در همین حساب باقی مانده باشند.');
+ }catch(error){
+  status('بازگشت از Google کامل نشد: '+(error.message||'خطای نامشخص'));
+ }
+}
+if(nativeAppModule?.App){
+ nativeAppModule.App.addListener('appUrlOpen',event=>handleNativeAuthCallback(event.url));
+ const launch=await nativeAppModule.App.getLaunchUrl();
+ if(launch?.url)await handleNativeAuthCallback(launch.url);
+}
+
 supabase.auth.onAuthStateChange((_event,nextSession)=>{
  // Defer Supabase calls until after the auth callback releases its internal lock.
  setTimeout(()=>{
