@@ -107,8 +107,8 @@ jobs:
               s = s.replace("    buildTypes {", signing + "    buildTypes {\n        debug { signingConfig signingConfigs.arashStable }", 1)
           else:
               raise SystemExit("Unexpected signing configuration; refusing to overwrite it")
-          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 2', s, count=1)
-          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.1"', s, count=1)
+          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 3', s, count=1)
+          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.2"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName")
           p.write_text(s)
@@ -155,7 +155,7 @@ jobs:
           OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
           FORM_ARGS=(
             -F "apk=@$APK_PATH;type=application/vnd.android.package-archive"
-            -F "version=1.0.1"
+            -F "version=1.0.2"
             -F "channel=beta"
             -F "sha256=$APK_SHA"
           )
@@ -177,7 +177,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           mkdir -p private-output
-          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta.apk
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta-1.0.2.apk
           7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta.apk
           rm -rf private-output
 
