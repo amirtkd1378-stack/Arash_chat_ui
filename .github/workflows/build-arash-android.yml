@@ -46,9 +46,8 @@ jobs:
           mkdir -p "$HOME/.android"
           OIDC_RESPONSE=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
           OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
-          KEY_RESPONSE=$(curl -sS -w '\\n%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$RELEASE_FUNCTION_URL")
-          KEY_STATUS=$(printf '%s' "$KEY_RESPONSE" | tail -n1)
-          KEY_BODY=$(printf '%s' "$KEY_RESPONSE" | sed '$d')
+          KEY_STATUS=$(curl -sS -o "$RUNNER_TEMP/arash-key-response.json" -w "%{http_code}" -H "Authorization: Bearer $OIDC_TOKEN" "$RELEASE_FUNCTION_URL")
+          KEY_BODY=$(cat "$RUNNER_TEMP/arash-key-response.json")
           if [ "$KEY_STATUS" = "200" ]; then
             KEY_URL=$(echo "$KEY_BODY" | jq -r '.download_url')
             curl -fsSL "$KEY_URL" -o "$HOME/.android/debug.keystore"
