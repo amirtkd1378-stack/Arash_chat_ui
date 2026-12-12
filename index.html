@@ -398,26 +398,24 @@ function showSession(session){
 }
 $('googleLogin').onclick=async()=>{
  const button=$('googleLogin');
- button.disabled=true;status('در حال اتصال یا ورود با حساب Google...');
+ button.disabled=true;
+ status('در حال ورود با حساب Google...');
  try{
-  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  const {error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
   const redirectTo=window.location.origin+window.location.pathname;
-  if(session?.user?.is_anonymous){
-   // Keep the current guest identity and its conversations when linking succeeds.
-   const {error}=await supabase.auth.linkIdentity({provider:'google',options:{redirectTo}});
-   if(error)throw error;
-  }else{
-   // A permanent email account must be able to complete Google OAuth too.
-   // Supabase automatically links matching verified email identities.
-   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
-   if(error)throw error;
-  }
+  // Do not link an existing creator Google identity to a guest account.
+  // OAuth sign-in lets Supabase resolve the already-registered verified email.
+  const {error}=await supabase.auth.signInWithOAuth({
+   provider:'google',
+   options:{redirectTo,queryParams:{prompt:'select_account'}}
+  });
+  if(error)throw error;
  }catch(e){
-  status('اتصال یا ورود با Google انجام نشد: '+(e.message||'خطای نامشخص'));
+  status('ورود با Google انجام نشد: '+(e.message||'خطای نامشخص'));
   button.disabled=false;
  }
-};
+}
 
 $('sendLoginCode').onclick=async()=>{
  const email=$('loginEmail').value.trim().toLowerCase();
