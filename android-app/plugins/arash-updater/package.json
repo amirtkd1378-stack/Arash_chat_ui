@@ -1,0 +1,11 @@
+{
+  "name": "@arash/updater",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private Android updater plugin for Arash",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}
