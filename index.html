@@ -257,12 +257,17 @@ import { ArashUpdater } from './arash-updater.js';
 import { App } from 'https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core';
 const supabase = createClient('https://epfnpyynmyxgtndoncah.supabase.co','sb_publishable_1eOY-P7d2SAZvyzxcVcDOw_dRKOt3mh',{auth:{flowType:'pkce'}});
 const CREATOR_EMAIL='amirkaboi2016@gmail.com';
-const NATIVE_AUTH_REDIRECT='com.amir.arash://auth/callback';
+let nativeAppId='com.amir.arash';
+try{
+ const nativeAppInfo=await App.getInfo();
+ if(nativeAppInfo?.id==='com.amir.arash.beta')nativeAppId='com.amir.arash.beta';
+}catch(error){console.warn('Native app identity unavailable:',error);}
+const NATIVE_AUTH_REDIRECT=nativeAppId+'://auth/callback';
 let pendingNativeAuthUrl=null;
 async function completeNativeAuth(url){
  try{
   const callback=new URL(url);
-  if(callback.protocol!=='com.amir.arash:'||callback.hostname!=='auth'||callback.pathname!=='/callback')return;
+  if(callback.protocol!==(nativeAppId+':')||callback.hostname!=='auth'||callback.pathname!=='/callback')return;
   const callbackError=callback.searchParams.get('error_description')||callback.searchParams.get('error');
   if(callbackError)throw new Error(callbackError);
   const {data,error}=await supabase.auth.exchangeCodeForSession(url);
@@ -276,12 +281,12 @@ async function completeNativeAuth(url){
  }
 }
 App.addListener('appUrlOpen',event=>{
- if(event?.url?.startsWith('com.amir.arash://auth/callback')){
+ if(event?.url?.startsWith(nativeAppId+'://auth/callback')){
   setTimeout(()=>completeNativeAuth(event.url),0);
  }
 });
 const nativeLaunch=await App.getLaunchUrl();
-if(nativeLaunch?.url?.startsWith('com.amir.arash://auth/callback'))pendingNativeAuthUrl=nativeLaunch.url;
+if(nativeLaunch?.url?.startsWith(nativeAppId+'://auth/callback'))pendingNativeAuthUrl=nativeLaunch.url;
 
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
