@@ -2,7 +2,7 @@
   "name": "arash-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Android wrapper for Arash Persian AI assistant (beta build trigger)",
+  "description": "Android wrapper for Arash Persian AI assistant (beta build trigger 2026-12-14)",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
