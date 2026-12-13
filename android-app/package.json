@@ -2,7 +2,7 @@
   "name": "arash-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Android wrapper for Arash Persian AI assistant",
+  "description": "Official production Android wrapper for Arash Persian AI assistant",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
