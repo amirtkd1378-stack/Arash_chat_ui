@@ -208,7 +208,8 @@ body{background:var(--bg)}
     <button id="installApp" type="button" hidden>نصب آرش</button>
     <div id="auth" hidden>
       <h3>ورود به آرش</h3>
-      <p>ایمیل خودت را وارد کن و کد ورود را دریافت کن. حساب خالق فقط با جیمیل تأییدشدهٔ امیر شناخته می‌شود؛ بقیه کاربران حساب عادی خواهند داشت.</p>
+      <p>با حساب Google وارد شو، یا کد ورود را به ایمیلت بفرست. ورود مهمان هم آزاد است.</p>
+      <button id="googleSignIn" class="secondary" type="button">ورود با Google</button>
       <input id="loginEmail" type="email" autocomplete="email" placeholder="ایمیل">
       <button id="sendLoginCode" type="button">ارسال کد ورود</button>
       <input id="loginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="کد ارسال‌شده به ایمیل">
@@ -428,26 +429,42 @@ function showSession(session){
  if(session) $('who').textContent=session.user.is_anonymous?'وارد شدی: کاربر مهمان':'وارد شدی: '+(session.user.email||'کاربر');
 }
 $('googleLogin').onclick=async()=>{
- const button=$('googleLogin');
- button.disabled=true;
- status('در حال ورود با حساب Google...');
+ const button=$('googleLogin');button.disabled=true;
  try{
-  const {error:sessionError}=await supabase.auth.getSession();
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
+  if(!session)throw new Error('نشست فعالی پیدا نشد.');
+  if(!session.user.is_anonymous){
+   status('این حساب از قبل دائمی است. برای ورود به حساب Google دیگر، ابتدا خارج شو و از صفحه ورود گزینه «ورود با Google» را بزن.');
+   button.disabled=false;
+   return;
+  }
   const redirectTo=window.Capacitor?.isNativePlatform?.()?NATIVE_AUTH_REDIRECT:(window.location.origin+window.location.pathname);
-  // Do not link an existing creator Google identity to a guest account.
-  // OAuth sign-in lets Supabase resolve the already-registered verified email.
+  const {error}=await supabase.auth.linkIdentity({
+   provider:'google',
+   options:{redirectTo,queryParams:{prompt:'select_account'}}
+  });
+  if(error)throw error;
+ }catch(e){
+  status('اتصال Google انجام نشد؛ حساب مهمان و گفت‌وگوهایش حفظ شده‌اند: '+(e.message||'خطای نامشخص'));
+  button.disabled=false;
+ }
+};
+$('googleSignIn').onclick=async()=>{
+ const button=$('googleSignIn');button.disabled=true;
+ $('loginStatus').textContent='در حال ورود با Google...';
+ try{
+  const redirectTo=window.Capacitor?.isNativePlatform?.()?NATIVE_AUTH_REDIRECT:(window.location.origin+window.location.pathname);
   const {error}=await supabase.auth.signInWithOAuth({
    provider:'google',
    options:{redirectTo,queryParams:{prompt:'select_account'}}
   });
   if(error)throw error;
  }catch(e){
-  status('ورود با Google انجام نشد: '+(e.message||'خطای نامشخص'));
+  $('loginStatus').textContent='ورود با Google انجام نشد: '+(e.message||'خطای نامشخص');
   button.disabled=false;
  }
-}
-
+};
 $('sendLoginCode').onclick=async()=>{
  const email=$('loginEmail').value.trim().toLowerCase();
  if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){$('loginStatus').textContent='یک ایمیل معتبر وارد کن.';return;}
