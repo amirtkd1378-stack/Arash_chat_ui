@@ -2,12 +2,6 @@ name: Build Arash Android app
 # Production APK workflow trigger refresh
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build-arash-android.yml'
-      - 'android-app/**'
-      - 'icons/arash-mark.svg'
   workflow_dispatch:
 
 permissions:
