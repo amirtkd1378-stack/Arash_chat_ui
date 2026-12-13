@@ -3,6 +3,10 @@ name: Build Arash Android app
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - android-app/package.json
 
 permissions:
   contents: read
@@ -48,8 +52,8 @@ jobs:
             curl -fsSL "$KEY_URL" -o "$HOME/.android/debug.keystore"
             echo "generated=false" >> "$GITHUB_OUTPUT"
           elif [ "$KEY_STATUS" = "404" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Arash Debug,O=Arash,C=US" -keyalg RSA -keysize 2048 -validity 10000
-            echo "generated=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Stable Arash signing key is missing. Refusing to generate a new key that could break updates for existing installations."
+            exit 1
           else
             echo "::error::Could not retrieve the stable Arash signing key."
             echo "$KEY_BODY"
@@ -118,8 +122,8 @@ jobs:
               raise SystemExit("Release build type was not found; refusing to build an unsigned APK")
           insert_at = release_match.end()
           s = s[:insert_at] + "\n            signingConfig signingConfigs.arashStable\n            minifyEnabled false\n            shrinkResources false" + s[insert_at:]
-          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 7', s, count=1)
-          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.6"', s, count=1)
+          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 8', s, count=1)
+          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.7"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName")
           p.write_text(s)
@@ -162,7 +166,7 @@ jobs:
           APK_SHA=$(sha256sum "$APK_PATH" | awk '{print $1}')
           OIDC_RESPONSE=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=arash-release-upload")
           OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
-          FORM_ARGS=(-F "apk=@$APK_PATH;type=application/vnd.android.package-archive" -F "version=1.0.6" -F "channel=production" -F "sha256=$APK_SHA")
+          FORM_ARGS=(-F "apk=@$APK_PATH;type=application/vnd.android.package-archive" -F "version=1.0.7" -F "channel=production" -F "sha256=$APK_SHA")
           if [ "$GENERATED_SIGNING_KEY" = "true" ]; then
             FORM_ARGS+=(-F "keystore=@$HOME/.android/debug.keystore;type=application/octet-stream")
           fi
@@ -171,7 +175,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Arash-Android-Production-1.0.6
+          name: Arash-Android-Production-1.0.7
           path: android-app/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
           if-no-files-found: error
