@@ -162,6 +162,9 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK" | grep -Fx "com.amir.arash.beta"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-name "$APK" | grep -Fx "1.0.3"
           KEY_FP=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk '/SHA256:/{print $2}')
           APK_FP=$(keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | awk '/SHA256:/{print $2}')
           echo "Signing key SHA256: $KEY_FP"
@@ -196,6 +199,14 @@ jobs:
           curl -fsS -X POST "$RELEASE_FUNCTION_URL" \
             -H "Authorization: Bearer $OIDC_TOKEN" \
             "${FORM_ARGS[@]}"
+
+      - name: Upload beta APK for direct testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arash-Android-Beta-1.0.3-APK
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 2
+          if-no-files-found: error
 
       - name: Encrypt APK for private handoff
         env:
