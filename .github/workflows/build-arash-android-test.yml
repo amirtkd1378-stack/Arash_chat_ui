@@ -4,8 +4,16 @@ on:
   push:
     branches:
       - design/clean-arash-chat-menu
+      - fix/android-local-webview-startup
     paths:
       - 'android-app/**'
+      - 'index.html'
+      - 'assets/**'
+      - 'icons/**'
+      - 'app-update.json'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'arash-updater.js'
   workflow_dispatch:
 
 permissions:
@@ -81,6 +89,47 @@ jobs:
           fi
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:|Alias name:'
 
+      - name: Bundle complete Arash UI for offline startup
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          root = Path('.')
+          html = (root / 'index.html').read_text(encoding='utf-8')
+          match = re.search(r'<script type="module">\\s*(.*?)\\s*</script>', html, re.S)
+          if not match:
+              raise SystemExit('Arash application module was not found')
+          entry = match.group(1)
+          replacements = {
+              "https://esm.sh/@supabase/supabase-js@2": "@supabase/supabase-js",
+              "./arash-updater.js": "@arash/updater",
+              "https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core": "@capacitor/app",
+          }
+          for old, new in replacements.items():
+              if old not in entry:
+                  raise SystemExit(f'Expected application import not found: {old}')
+              entry = entry.replace(old, new)
+          out = root / 'android-app' / 'www'
+          out.mkdir(parents=True, exist_ok=True)
+          for name in ['app-update.json', 'manifest.webmanifest', 'sw.js']:
+              shutil.copy2(root / name, out / name)
+          for name in ['assets', 'icons']:
+              shutil.copytree(root / name, out / name, dirs_exist_ok=True)
+          local_html = html[:match.start()] + '<script type="module" src="./arash-app.js"></script>' + html[match.end():]
+          local_html = re.sub(r'<script type="importmap">.*?</script>\\s*', '', local_html, flags=re.S)
+          (out / 'index.html').write_text(local_html, encoding='utf-8')
+          entry_path = root / 'android-app' / 'arash-app-entry.js'
+          entry_path.write_text(entry, encoding='utf-8')
+          if len(local_html) < 20000:
+              raise SystemExit('Local Arash UI unexpectedly small; refusing placeholder APK')
+          print(f'Prepared local UI: {len(local_html)} HTML characters')
+          PY
+          npx esbuild android-app/arash-app-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=android-app/www/arash-app.js
+          test -s android-app/www/arash-app.js
+          grep -q 'گفت‌وگو با آرش' android-app/www/index.html
+          if grep -q 'github.io/Arash_chat_ui' android-app/www/index.html; then echo 'Remote GitHub Pages dependency remains'; exit 1; fi
+
       - name: Generate Android project and register native plugins
         working-directory: android-app
         run: npx cap add android
@@ -107,8 +156,8 @@ jobs:
               s = s.replace("    buildTypes {", signing + "    buildTypes {\n        debug { signingConfig signingConfigs.arashStable }", 1)
           else:
               raise SystemExit("Unexpected signing configuration; refusing to overwrite it")
-          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 3', s, count=1)
-          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.2"', s, count=1)
+          s, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 5', s, count=1)
+          s, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.4"', s, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName")
           p.write_text(s)
@@ -155,7 +204,7 @@ jobs:
           OIDC_TOKEN=$(echo "$OIDC_RESPONSE" | jq -r '.value')
           FORM_ARGS=(
             -F "apk=@$APK_PATH;type=application/vnd.android.package-archive"
-            -F "version=1.0.2"
+            -F "version=1.0.4"
             -F "channel=beta"
             -F "sha256=$APK_SHA"
           )
@@ -177,7 +226,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           mkdir -p private-output
-          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta-1.0.2.apk
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta-1.0.4.apk
           7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta-1.0.2.apk
           rm -rf private-output
 
@@ -187,4 +236,12 @@ jobs:
           name: Arash-Android-Test-Private
           path: Arash-Android-Test-Private.zip
           retention-days: 2
+          if-no-files-found: error
+
+      - name: Upload installable test APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arash-Android-Test-1.0.4
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 5
           if-no-files-found: error
