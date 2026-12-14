@@ -281,6 +281,12 @@ async function runTask(admin:any,task:any) {
         return {task_id:task.id,status:"cancelled",steps_used:steps};
       }
       const result=await modelDecision(messages);
+      const {data:afterModel}=await admin.from("arash_agent_tasks").select("status").eq("id",task.id).maybeSingle();
+      if(afterModel?.status==="cancelled"){
+        await admin.from("arash_agent_runs").update({status:"cancelled",steps_used:steps,completed_at:new Date().toISOString()}).eq("id",runId);
+        await logEvent(admin,task,runId,steps,"cancelled",null,{reason:"user_cancelled_during_model_call"});
+        return {task_id:task.id,status:"cancelled",steps_used:steps};
+      }
       provider=result.provider; model=result.model;
       const d=result.decision??{};
       const summary=String(d.summary??"").slice(0,1200);
@@ -313,6 +319,12 @@ async function runTask(admin:any,task:any) {
       await admin.from("arash_agent_tasks").update({current_step:step,plan:transcript,lease_until:new Date(Date.now()+240000).toISOString(),updated_at:new Date().toISOString()}).eq("id",task.id);
       const {data:latest}=await admin.from("arash_agent_tasks").select("status").eq("id",task.id).maybeSingle();
       if(latest?.status==="cancelled"){finalText="مأموریت توسط کاربر لغو شد.";break;}
+    }
+    const {data:beforeFinish}=await admin.from("arash_agent_tasks").select("status").eq("id",task.id).maybeSingle();
+    if(beforeFinish?.status==="cancelled"){
+      await admin.from("arash_agent_runs").update({status:"cancelled",steps_used:steps,completed_at:new Date().toISOString()}).eq("id",runId);
+      await logEvent(admin,task,runId,steps,"cancelled",null,{reason:"user_cancelled_before_finish"});
+      return {task_id:task.id,status:"cancelled",steps_used:steps};
     }
     if(!finalText) finalText="سقف گام‌های مأموریت رسید. این گزارش بر اساس شواهد جمع‌آوری‌شده است و ممکن است نیاز به ادامه داشته باشد.";
     const completed=finalText.length>0;
