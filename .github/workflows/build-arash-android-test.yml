@@ -92,7 +92,7 @@ jobs:
               raise SystemExit('Local Arash UI unexpectedly small; refusing placeholder APK')
           print(f'Prepared local UI: {len(local_html)} HTML characters')
           PY
-          android-app/node_modules/.bin/esbuild android-app/arash-app-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=android-app/www/arash-app.js
+          android-app/node_modules/.bin/esbuild android-app/arash-app-entry.js --bundle --format=esm --platform=browser --target=es2022 --outfile=android-app/www/arash-app.js
           test -s android-app/www/arash-app.js
           grep -q 'گفت‌وگو با آرش' android-app/www/index.html
           if grep -q 'github.io/Arash_chat_ui' android-app/www/index.html; then echo 'Remote GitHub Pages dependency remains'; exit 1; fi
