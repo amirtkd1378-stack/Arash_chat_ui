@@ -184,6 +184,25 @@ body{background:var(--bg)}
 #auth button{margin:6px 4px 0 0;padding:10px 13px;border:0;border-radius:10px;background:#bceaff;color:#092039;font-weight:800;cursor:pointer}
 #auth button.secondary{background:#203b56;color:#e3f2ff;border:1px solid #54728e}
 #loginStatus{display:block;margin-top:10px;color:#a9c6df;font-size:12px;line-height:1.7}
+
+#agentPanel{max-width:980px;margin:12px auto;padding:16px;border:1px solid #2d536f;border-radius:16px;background:rgba(8,25,42,.97);color:#eaf5ff}
+.agent-heading,.agent-controls,.agent-schedule{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.agent-heading{justify-content:space-between;font-size:17px}
+#agentPanel textarea,#agentPanel input{box-sizing:border-box;width:100%;margin:8px 0;padding:12px;border:1px solid #49677f;border-radius:10px;background:#07182a;color:#f2f8ff;font:inherit}
+#agentPanel button{padding:9px 12px;border:0;border-radius:9px;background:#bceaff;color:#092039;font-weight:700;cursor:pointer}
+#agentPanel button.secondary{background:#24445f;color:#e8f5ff;border:1px solid #55758f}
+#agentPanel button:disabled{opacity:.5}
+.agent-schedule{margin:12px 0;padding:10px;border:1px solid #29465e;border-radius:12px}
+.agent-schedule label{font-size:12px;color:#bdd4e8}
+.agent-schedule input{max-width:130px}
+#agentStatus{min-height:22px;margin:8px 0;color:#9bd7ff;font-size:13px}
+.agent-card{margin:9px 0;padding:12px;border:1px solid #29465e;border-radius:12px;background:#0c2238}
+.agent-card strong{display:block;margin-bottom:5px}
+.agent-card p{white-space:pre-wrap;line-height:1.7;font-size:13px;color:#d4e4f2;margin:6px 0}
+.agent-card .agent-meta{font-size:11px;color:#9ab6ce}
+.agent-card button{margin:5px 5px 0 0}
+@media(max-width:600px){#agentPanel{margin:8px;padding:12px}.agent-heading{font-size:15px}}
+
 </style>
 </head><body>
 <main class="app-shell">
@@ -221,6 +240,7 @@ body{background:var(--bg)}
      <span id="who"></span>
      <button id="googleLogin" type="button">اتصال Google</button>
      <button id="changeAssistantName" type="button">نام دستیار</button>
+     <button id="agentToggle" type="button">مأموریت‌ها</button>
      <button id="logout" type="button">خروج</button>
     </div>
    </div>
@@ -231,6 +251,25 @@ body{background:var(--bg)}
    <div class="update-actions"><button id="updateNow" type="button">به‌روزرسانی</button></div>
   </section>
   <section id="accountPanel" hidden></section>
+  <section id="agentPanel" hidden aria-label="مأموریت‌های آرش">
+   <div class="agent-heading"><strong>موتور مأموریت‌های آرش</strong><button id="agentRefresh" type="button">به‌روزرسانی</button></div>
+   <p class="small">هدف را بنویس. آرش می‌تواند جست‌وجو کند، محاسبه انجام دهد و حافظه همین حساب را بررسی کند.</p>
+   <textarea id="agentGoal" rows="3" maxlength="4000" placeholder="مثلاً: سه راه قانونی و قابل برداشت برای کسب ۱۰ دلار بدون سرمایه اولیه پیدا کن و شرایط هرکدام را بررسی کن."></textarea>
+   <div class="agent-controls">
+    <button id="agentSubmit" type="button">ثبت مأموریت</button>
+    <button id="agentRunNow" class="secondary" type="button">ثبت و اجرای فوری</button>
+    <button id="agentEval" class="secondary" type="button">آزمون هوشمندی</button>
+   </div>
+   <div class="agent-schedule">
+    <label for="agentInterval">تکرار خودکار (دقیقه؛ حداقل ۱۵)</label>
+    <input id="agentInterval" type="number" min="15" max="10080" value="60">
+    <button id="agentCreateSchedule" class="secondary" type="button">ساخت پیگیری زمان‌بندی‌شده</button>
+   </div>
+   <div id="agentStatus" role="status" aria-live="polite"></div>
+   <div id="agentEvalResult" class="agent-card" hidden></div>
+   <h3>مأموریت‌ها</h3><div id="agentTasks"></div>
+   <h3>پیگیری‌های خودکار</h3><div id="agentSchedules"></div>
+  </section>
   <section id="chatpanel" hidden>
    <div id="chat" aria-live="polite"></div>
    <div class="composer">
@@ -423,6 +462,7 @@ function add(text,kind){
 }
 function showSession(session){
  const yes=!!session;
+ $('agentPanel').hidden=true;
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes||updateRequired;
@@ -568,6 +608,93 @@ async function callArash(payload){
  if(data?.error)throw new Error(data.error);
  return data;
 }
+
+async function callAgent(payload){
+ const {data,error}=await supabase.functions.invoke('arash-agent',{body:payload});
+ if(error)throw error;
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+function agentMessage(value){$('agentStatus').textContent=value;}
+function agentStatusLabel(value){
+ return ({queued:'در صف اجرا',running:'در حال اجرا',completed:'تکمیل‌شده',failed:'ناموفق',cancelled:'لغوشده',awaiting_approval:'منتظر تأیید'})[value]||value;
+}
+function renderAgentCard(container,item,isSchedule=false){
+ const card=document.createElement('div');card.className='agent-card';
+ const heading=document.createElement('strong');heading.textContent=isSchedule?(item.title||'پیگیری خودکار'):(item.goal||'مأموریت');
+ const meta=document.createElement('div');meta.className='agent-meta';
+ meta.textContent=isSchedule?('هر '+item.interval_minutes+' دقیقه · '+(item.enabled?'فعال':'متوقف')):(agentStatusLabel(item.status)+' · '+(item.current_step||0)+' گام');
+ const detail=document.createElement('p');
+ const result=item.result&&item.result.summary?item.result.summary:(item.last_error||'هنوز گزارشی ثبت نشده است.');
+ detail.textContent=isSchedule?('هدف: '+item.goal):result;
+ card.append(heading,meta,detail);
+ if(isSchedule){
+  if(item.enabled){const pause=document.createElement('button');pause.type='button';pause.textContent='توقف';pause.onclick=async()=>{try{await callAgent({action:'pause_schedule',schedule_id:item.id});await loadAgentPanel();}catch(e){agentMessage(e.message||'توقف ناموفق بود.');}};card.append(pause);}
+ }else{
+  if(item.status==='queued'||item.status==='failed'){
+   const run=document.createElement('button');run.type='button';run.textContent='اجرای فوری';run.onclick=async()=>{run.disabled=true;agentMessage('آرش در حال اجرای مأموریت است...');try{await callAgent({action:'run_task',task_id:item.id});await loadAgentPanel();}catch(e){agentMessage(e.message||'اجرای مأموریت ناموفق بود.');run.disabled=false;}};card.append(run);
+  }
+  if(item.status==='queued'||item.status==='running'){
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='لغو';cancel.onclick=async()=>{try{await callAgent({action:'cancel_task',task_id:item.id});await loadAgentPanel();}catch(e){agentMessage(e.message||'لغو ناموفق بود.');}};card.append(cancel);
+  }
+ }
+ container.append(card);
+}
+async function loadAgentPanel(){
+ try{
+  agentMessage('در حال بارگذاری مأموریت‌ها...');
+  const [tasks,schedules,tools]=await Promise.all([
+   callAgent({action:'list_tasks'}),callAgent({action:'list_schedules'}),callAgent({action:'tools'})
+  ]);
+  const taskBox=$('agentTasks'),scheduleBox=$('agentSchedules');taskBox.replaceChildren();scheduleBox.replaceChildren();
+  (tasks.tasks||[]).forEach(x=>renderAgentCard(taskBox,x,false));
+  (schedules.schedules||[]).forEach(x=>renderAgentCard(scheduleBox,x,true));
+  if(!taskBox.childElementCount)taskBox.textContent='هنوز مأموریتی ثبت نشده است.';
+  if(!scheduleBox.childElementCount)scheduleBox.textContent='پیگیری زمان‌بندی‌شده‌ای وجود ندارد.';
+  agentMessage('ابزارهای فعال: '+(tools.tools||[]).map(x=>x.name).join('، '));
+ }catch(e){agentMessage('بارگذاری مأموریت‌ها ناموفق بود: '+(e.message||'خطای ارتباط'));}
+}
+$('agentToggle').onclick=async()=>{$('agentPanel').hidden=!$('agentPanel').hidden;if(!$('agentPanel').hidden)await loadAgentPanel();};
+$('agentRefresh').onclick=loadAgentPanel;
+
+$('agentEval').onclick=async()=>{
+ const button=$('agentEval'),box=$('agentEvalResult');button.disabled=true;box.hidden=false;box.textContent='در حال اجرای آزمون‌های هوشمندی آرش...';
+ try{
+  const response=await callAgent({action:'run_eval'}),ev=response.evaluation;
+  box.replaceChildren();
+  const title=document.createElement('strong');title.textContent='نتیجه آزمون: '+ev.score+'٪ ('+ev.passed_count+' از '+ev.total_count+')';
+  const detail=document.createElement('p');detail.textContent=ev.status==='passed'?'همه آزمون‌ها موفق بودند.':ev.status==='partial'?'بعضی آزمون‌ها نیاز به اصلاح دارند.':'آزمون‌ها ناموفق بودند.';
+  box.append(title,detail);
+  (ev.results||[]).forEach(item=>{const line=document.createElement('p');line.textContent=(item.passed?'✓ ':'✕ ')+item.name+' — '+item.detail;box.append(line);});
+  agentMessage('ارزیابی ثبت شد؛ امتیاز '+ev.score+' درصد.');
+  await loadAgentPanel();
+ }catch(e){box.textContent='اجرای آزمون ناموفق بود: '+(e.message||'خطای نامشخص');}
+ finally{button.disabled=false;}
+};
+
+$('agentSubmit').onclick=async()=>{
+ const goal=$('agentGoal').value.trim();if(goal.length<5){agentMessage('هدف مأموریت را دقیق‌تر بنویس.');return;}
+ $('agentSubmit').disabled=true;
+ try{await callAgent({action:'create_task',goal});$('agentGoal').value='';agentMessage('مأموریت ثبت شد؛ اجراگر ابری آن را در نوبت بعدی برمی‌دارد.');await loadAgentPanel();}
+ catch(e){agentMessage(e.message||'ثبت مأموریت ناموفق بود.');}
+ finally{$('agentSubmit').disabled=false;}
+};
+$('agentRunNow').onclick=async()=>{
+ const goal=$('agentGoal').value.trim();if(goal.length<5){agentMessage('هدف مأموریت را دقیق‌تر بنویس.');return;}
+ $('agentRunNow').disabled=true;
+ try{const created=await callAgent({action:'create_task',goal});$('agentGoal').value='';agentMessage('مأموریت ثبت شد؛ در حال اجرا...');await callAgent({action:'run_task',task_id:created.task.id});await loadAgentPanel();}
+ catch(e){agentMessage(e.message||'اجرای فوری ناموفق بود.');}
+ finally{$('agentRunNow').disabled=false;}
+};
+$('agentCreateSchedule').onclick=async()=>{
+ const goal=$('agentGoal').value.trim();if(goal.length<5){agentMessage('برای پیگیری خودکار، هدف را بنویس.');return;}
+ const interval=Math.max(15,Math.min(10080,Number($('agentInterval').value)||60));
+ $('agentCreateSchedule').disabled=true;
+ try{await callAgent({action:'create_schedule',title:goal.slice(0,70),goal,interval_minutes:interval});agentMessage('پیگیری زمان‌بندی‌شده ساخته شد. اجراگر ابری هر پنج دقیقه زمان‌های سررسیدشده را بررسی می‌کند.');await loadAgentPanel();}
+ catch(e){agentMessage(e.message||'ساخت پیگیری خودکار ناموفق بود.');}
+ finally{$('agentCreateSchedule').disabled=false;}
+};
+
 async function loadHistory(conversationId){
  currentConversationId=conversationId||null;
  persistActiveConversation();

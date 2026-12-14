@@ -1,0 +1,4 @@
+revoke all on public.arash_agent_tasks,public.arash_agent_runs,public.arash_agent_events,public.arash_agent_schedules,public.arash_agent_tool_registry from anon,authenticated;
+grant select on public.arash_agent_tasks,public.arash_agent_runs,public.arash_agent_events,public.arash_agent_schedules,public.arash_agent_tool_registry to authenticated;
+grant select,insert,update,delete on public.arash_agent_tasks,public.arash_agent_runs,public.arash_agent_events,public.arash_agent_schedules,public.arash_agent_tool_registry to service_role;
+grant usage,select on sequence public.arash_agent_events_id_seq to service_role;
