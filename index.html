@@ -460,6 +460,7 @@ function add(text,kind){
 }
 function showSession(session){
  const yes=!!session;
+ $('agentPanel').hidden=true;
  $('auth').hidden=yes;
  $('signed').hidden=!yes;
  $('chatpanel').hidden=!yes||updateRequired;
