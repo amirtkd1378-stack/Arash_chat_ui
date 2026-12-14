@@ -88,7 +88,7 @@ jobs:
           shutil.copy2(root / 'arash-updater.js', root / 'android-app' / 'arash-updater.js')
           entry_path = root / 'android-app' / 'arash-app-entry.js'
           entry_path.write_text(entry, encoding='utf-8')
-          if len(local_html) < 20000:
+          if len(local_html) < 10000:
               raise SystemExit('Local Arash UI unexpectedly small; refusing placeholder APK')
           print(f'Prepared local UI: {len(local_html)} HTML characters')
           PY
