@@ -412,6 +412,9 @@ Deno.serve(async (req:Request)=>{
     if(authError||!user) return json({error:"نشست معتبر نیست."},401);
 
     if(action==="run_eval"){
+      const {count,error}=await admin.from("arash_agent_evaluations").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",new Date(Date.now()-3600000).toISOString());
+      if(error)throw error;
+      if((count??0)>=3)return json({error:"برای کنترل هزینه، حداکثر سه آزمون در هر ساعت مجاز است."},429);
       return json(await runEvaluation(admin,user.id));
     }
     if(action==="list_evaluations"){
@@ -423,7 +426,13 @@ Deno.serve(async (req:Request)=>{
       if(goal.length<5||goal.length>4000) return json({error:"هدف مأموریت باید بین ۵ تا ۴۰۰۰ نویسه باشد."},400);
       const when=body.scheduled_at?new Date(body.scheduled_at):new Date();
       if(!Number.isFinite(when.getTime())) return json({error:"زمان‌بندی نامعتبر است."},400);
-      const maxSteps=Math.max(1,Math.min(12,Number(body.max_steps)||6));
+      const {count:activeCount,error:activeError}=await admin.from("arash_agent_tasks").select("id",{count:"exact",head:true}).eq("user_id",user.id).in("status",["queued","running"]);
+      if(activeError)throw activeError;
+      if((activeCount??0)>=5)return json({error:"حداکثر ۵ مأموریت فعال هم‌زمان مجاز است."},429);
+      const {count:dailyCount,error:dailyError}=await admin.from("arash_agent_tasks").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",new Date(Date.now()-86400000).toISOString());
+      if(dailyError)throw dailyError;
+      if((dailyCount??0)>=20)return json({error:"سقف ۲۰ مأموریت در ۲۴ ساعت پر شده است."},429);
+      const maxSteps=Math.max(1,Math.min(8,Number(body.max_steps)||6));
       const priority=Math.max(1,Math.min(5,Number(body.priority)||3));
       const {data:task,error}=await admin.from("arash_agent_tasks").insert({user_id:user.id,goal,scheduled_at:when.toISOString(),max_steps:maxSteps,priority}).select("*").single();
       if(error) throw error;
@@ -445,7 +454,8 @@ Deno.serve(async (req:Request)=>{
       const {data:task,error}=await admin.from("arash_agent_tasks").select("*").eq("id",id).eq("user_id",user.id).maybeSingle();
       if(error) throw error; if(!task) return json({error:"مأموریت پیدا نشد."},404);
       if(!["queued","failed"].includes(task.status)) return json({error:"این مأموریت در وضعیت قابل اجرا نیست.",status:task.status},409);
-      const {data:locked,error:lockError}=await admin.from("arash_agent_tasks").update({status:"running",lease_until:new Date(Date.now()+240000).toISOString(),last_error:null}).eq("id",id).eq("user_id",user.id).in("status",["queued","failed"]).select("*").maybeSingle();
+      if(Number(task.attempts??0)>=3)return json({error:"این مأموریت سه بار اجرا شده؛ اجرای دوباره متوقف شد."},429);
+      const {data:locked,error:lockError}=await admin.from("arash_agent_tasks").update({status:"running",attempts:Number(task.attempts??0)+1,lease_until:new Date(Date.now()+240000).toISOString(),last_error:null}).eq("id",id).eq("user_id",user.id).in("status",["queued","failed"]).select("*").maybeSingle();
       if(lockError) throw lockError; if(!locked) return json({error:"مأموریت هم‌زمان توسط اجراگر دیگری برداشته شد."},409);
       return json(await runTask(admin,locked));
     }
@@ -457,6 +467,9 @@ Deno.serve(async (req:Request)=>{
       const title=String(body.title??"پیگیری خودکار").trim().slice(0,120),goal=String(body.goal??"").trim();
       const interval=Math.max(15,Math.min(10080,Number(body.interval_minutes)||60));
       if(goal.length<5||goal.length>4000) return json({error:"هدف زمان‌بندی نامعتبر است."},400);
+      const {count:scheduleCount,error:scheduleError}=await admin.from("arash_agent_schedules").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("enabled",true);
+      if(scheduleError)throw scheduleError;
+      if((scheduleCount??0)>=5)return json({error:"حداکثر ۵ پیگیری خودکار فعال مجاز است."},429);
       const {data,error}=await admin.from("arash_agent_schedules").insert({user_id:user.id,title,goal,interval_minutes:interval,next_run_at:new Date().toISOString()}).select("*").single();
       if(error) throw error; return json({schedule:data});
     }
