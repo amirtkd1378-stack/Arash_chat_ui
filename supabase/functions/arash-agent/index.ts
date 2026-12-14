@@ -69,7 +69,7 @@ async function webSearch(query: string) {
       if(response.ok){
         const data=await response.json(),content=String(data?.choices?.[0]?.message?.content??"").trim();
         if(content){
-          const urls=[...content.matchAll(/https?:\\/\\/[^\\s<>()]+/g)].map(x=>x[0].replace(/[.,;]+$/,""));
+          const urls=[...content.matchAll(/https?:\/\/[^\s<>()]+/g)].map(x=>x[0].replace(/[.,;]+$/,""));
           for(const url of urls){try{const parsed=new URL(url);add(parsed.hostname,url,content.slice(0,1200));}catch{}}
           if(results.length===0)results.push({title:"خلاصه جست‌وجوی مرورگر Groq",url:"",snippet:content.slice(0,5000)});
           provider="groq_browser";
