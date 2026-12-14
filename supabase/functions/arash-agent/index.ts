@@ -72,11 +72,11 @@ async function webSearch(query: string) {
       });
       if(response.ok){
         const xml=(await response.text()).slice(0,900000);
-        const items=xml.match(/<item[\\s\\S]*?<\\/item>/gi)??[];
+        const items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
         for(const item of items){
-          const titleMatch=item.match(/<title>([\\s\\S]*?)<\\/title>/i);
-          const linkMatch=item.match(/<link>([\\s\\S]*?)<\\/link>/i);
-          const descMatch=item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+          const titleMatch=item.match(/<title>([\s\S]*?)<\/title>/i);
+          const linkMatch=item.match(/<link>([\s\S]*?)<\/link>/i);
+          const descMatch=item.match(/<description>([\s\S]*?)<\/description>/i);
           if(!titleMatch||!linkMatch)continue;
           const title=stripTags(titleMatch[1]).slice(0,220),url=decodeHtml(linkMatch[1].trim()),snippet=descMatch?stripTags(descMatch[1]).slice(0,500):"";
           if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
