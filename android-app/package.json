@@ -12,10 +12,12 @@
     "@capacitor/android": "6.2.1",
     "@capacitor/core": "6.2.1",
     "@capacitor/app": "6.0.2",
-    "@arash/updater": "file:./plugins/arash-updater"
+    "@arash/updater": "file:./plugins/arash-updater",
+    "@supabase/supabase-js": "^2.49.1"
   },
   "devDependencies": {
     "@capacitor/cli": "6.2.1",
-    "@capacitor/assets": "^3.0.5"
+    "@capacitor/assets": "^3.0.5",
+    "esbuild": "^0.25.0"
   }
 }
