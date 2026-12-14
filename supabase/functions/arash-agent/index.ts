@@ -76,6 +76,26 @@ async function webSearch(query: string) {
       }
     }catch(error){console.warn("Google search unavailable",error instanceof Error?error.message:"failed");}
   }
+  // Mojeek HTML fallback: no API key is required for its public search page.
+  if(results.length===0){
+    try{
+      const response=await fetch("https://www.mojeek.com/search?q="+encodeURIComponent(query.slice(0,400))+"&fmt=html",{
+        headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"text/html"},
+        signal:AbortSignal.timeout(10000)
+      });
+      if(response.ok){
+        const html=(await response.text()).slice(0,900000);
+        const blockRegex=/<a[^>]+class="ob"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]*?)(?=<a[^>]+class="ob"|$)/gi;
+        let m:RegExpExecArray|null;
+        while((m=blockRegex.exec(html))!==null&&results.length<8){
+          const url=decodeHtml(m[1].trim()),title=stripTags(m[2]).trim(),snippetMatch=m[3].match(/<p[^>]+class="s"[^>]*>([\s\S]*?)<\/p>/i);
+          const snippet=snippetMatch?stripTags(snippetMatch[1]):title;
+          if(!/mojeek\.com/i.test(url))add(title,url,snippet);
+        }
+        if(results.length)provider="mojeek";
+      }
+    }catch(error){console.warn("Mojeek search unavailable",error instanceof Error?error.message:"failed");}
+  }
   // DuckDuckGo fallback.
   if(results.length===0){
     try{
