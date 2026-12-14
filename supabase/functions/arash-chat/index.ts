@@ -518,9 +518,35 @@ Deno.serve(async (req: Request) => {
       return { memory: m, score: overlap + exactPhrase + layerBoost + importance * 0.25 + confidence * 0.2 + recency * 0.3 + semanticBoost };
     }).sort((a: any, b: any) => b.score - a.score);
     const memories = rankedMemories.slice(0, 24).map((item: any) => item.memory);
+    let memoryGraphText = "";
+    try {
+      const selectedIds = memories.map((row: any) => Number(row.id)).filter((id: number) => Number.isFinite(id));
+      if (selectedIds.length) {
+        const { data: relationRows, error: relationRowsError } = await admin.from("arash_memory_relations")
+          .select("source_memory_id,target_memory_id,relation_type,confidence")
+          .eq("user_id", user.id).order("created_at", { ascending: false }).limit(120);
+        if (relationRowsError) throw relationRowsError;
+        const selectedSet = new Set(selectedIds);
+        const relatedIds = [...new Set((relationRows ?? []).flatMap((edge: any) =>
+          selectedSet.has(Number(edge.source_memory_id)) ? [Number(edge.target_memory_id)] :
+          (selectedSet.has(Number(edge.target_memory_id)) ? [Number(edge.source_memory_id)] : [])
+        ))].filter((id: number) => !selectedSet.has(id)).slice(0, 12);
+        if (relatedIds.length) {
+          const { data: relatedMemories, error: relatedMemoryError } = await admin.from("arash_long_term_memory")
+            .select("id,content,memory_layer,memory_type,confidence")
+            .eq("user_id", user.id).eq("is_current", true).in("id", relatedIds);
+          if (relatedMemoryError) throw relatedMemoryError;
+          memoryGraphText = (relatedMemories ?? []).map((row: any) =>
+            "- [رابطهٔ دانشی؛ " + String(row.memory_layer ?? "حافظه") + "] " + String(row.content ?? "").slice(0, 350)
+          ).join("\\n");
+        }
+      }
+    } catch (graphError) {
+      console.warn("Memory graph expansion unavailable", graphError instanceof Error ? graphError.message : "unknown");
+    }
     const memoryText = memories.map((m: any) =>
       `[لایه: ${layerNames[m.memory_layer] ?? "عمومی"}؛ نوع: ${m.memory_type}؛ اهمیت: ${m.importance}؛ اطمینان: ${m.confidence}؛ معتبر: ${m.is_current === false ? "خیر" : "بله"}] ${m.content}`
-    ).join("\\n");
+    ).join("\\n") + (memoryGraphText ? "\\nارتباط‌های مرتبط:\\n" + memoryGraphText : "");
     let assetMemoryText = "";
     try {
       const { data: assetRows, error: assetRowsError } = await admin.from("arash_memory_assets")
@@ -1204,6 +1230,7 @@ ${(assetMemoryText || "رسانهٔ قابل بازیابی ثبت نشده اس
                 : null;
               const memoryEmbedding = await createArashMemoryEmbedding(content, cloudflareAccountId, cloudflareApiToken);
 
+              let supersededMemoryId: number | null = null;
               if (candidate.supersedes_previous === true && tags.length) {
                 const { data: priorVersions, error: priorVersionsError } = await admin.from("arash_long_term_memory")
                   .select("id,content,memory_type,memory_layer,importance,confidence,tags,metadata")
@@ -1211,6 +1238,7 @@ ${(assetMemoryText || "رسانهٔ قابل بازیابی ثبت نشده اس
                   .overlaps("tags", tags).neq("content", content).limit(3);
                 if (priorVersionsError) throw priorVersionsError;
                 for (const prior of (priorVersions ?? [])) {
+                  if (supersededMemoryId === null) supersededMemoryId = Number(prior.id);
                   const { error: revisionError } = await admin.from("arash_memory_revisions").insert({
                     user_id: user.id, memory_id: prior.id, previous_content: prior.content,
                     new_content: content, change_reason: "user_correction",
@@ -1245,6 +1273,8 @@ ${(assetMemoryText || "رسانهٔ قابل بازیابی ثبت نشده اس
                 expires_at: expiresAt,
                 updated_at: new Date().toISOString(),
                 last_confirmed_at: new Date().toISOString(),
+                source_message_id: savedUserMessage.id,
+                supersedes_memory_id: supersededMemoryId,
                 is_current: true,
                 valid_to: null,
               };
