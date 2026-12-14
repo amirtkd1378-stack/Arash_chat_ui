@@ -281,13 +281,19 @@ async function completeNativeAuth(url){
   status('بازگشت ورود گوگل ناموفق بود: '+(error?.message||'خطای نامشخص'));
  }
 }
-App.addListener('appUrlOpen',event=>{
- if(event?.url?.startsWith(nativeAppId+'://auth/callback')){
-  setTimeout(()=>completeNativeAuth(event.url),0);
+try{
+ if(typeof App?.addListener==='function'){
+  await App.addListener('appUrlOpen',event=>{
+   if(event?.url?.startsWith(nativeAppId+'://auth/callback')){
+    void completeNativeAuth(event.url);
+   }
+  });
  }
-});
-const nativeLaunch=await App.getLaunchUrl();
-if(nativeLaunch?.url?.startsWith(nativeAppId+'://auth/callback'))pendingNativeAuthUrl=nativeLaunch.url;
+ if(typeof App?.getLaunchUrl==='function'){
+  const nativeLaunch=await App.getLaunchUrl();
+  if(nativeLaunch?.url?.startsWith(nativeAppId+'://auth/callback'))pendingNativeAuthUrl=nativeLaunch.url;
+ }
+}catch(error){console.warn('Native deep-link startup unavailable; continuing app startup:',error);}
 
 let installPromptEvent=null;
 const installButton=document.getElementById('installApp');
@@ -467,7 +473,7 @@ $('googleSignIn').onclick=async()=>{
 };
 $('sendLoginCode').onclick=async()=>{
  const email=$('loginEmail').value.trim().toLowerCase();
- if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){$('loginStatus').textContent='یک ایمیل معتبر وارد کن.';return;}
+ if(!email||!/^\S+@\S+\.\S+$/.test(email)){$('loginStatus').textContent='یک ایمیل معتبر وارد کن.';return;}
  const button=$('sendLoginCode');button.disabled=true;
  $('loginStatus').textContent='در حال ارسال کد ورود...';
  try{
