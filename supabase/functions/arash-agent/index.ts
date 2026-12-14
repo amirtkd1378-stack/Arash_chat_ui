@@ -39,31 +39,60 @@ function safeSearchUrl(raw: string): boolean {
 async function webSearch(query: string) {
   if (!query || query.length > 400) throw new Error("عبارت جست‌وجو نامعتبر است.");
   const results:Array<{title:string;url:string;snippet:string}> = [];
-  // Primary: DuckDuckGo HTML results.
+  // Primary search provider: Jina Search (s.jina.ai), which returns ranked web results with page text.
   try{
-    const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(query.slice(0,400)),{
-      headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Accept":"text/html,application/xhtml+xml"},
-      signal:AbortSignal.timeout(9000)
+    const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query.slice(0,400)),{
+      headers:{"Accept":"application/json","User-Agent":"ArashAgent/1.0"},
+      signal:AbortSignal.timeout(18000)
     });
     if(response.ok){
-      const html=(await response.text()).slice(0,900000);
-      const anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
-      let match:RegExpExecArray|null;
-      while((match=anchorRegex.exec(html))!==null&&results.length<6){
-        const hrefMatch=match[0].match(/href=["']([^"']+)["']/i);if(!hrefMatch)continue;
-        let target=decodeHtml(hrefMatch[1]);
-        try{const parsed=new URL(target,"https://duckduckgo.com");if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg"))target=parsed.searchParams.get("uddg")??"";}catch{continue;}
-        if(!safeSearchUrl(target))continue;
-        const titleStart=match.index+match[0].length,titleEnd=html.indexOf("</a>",titleStart);if(titleEnd<0)continue;
-        const title=stripTags(html.slice(titleStart,titleEnd)).slice(0,220);
-        const after=html.slice(titleEnd,Math.min(html.length,titleEnd+1800));
-        const snippetMatch=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
-        const snippet=snippetMatch?stripTags(snippetMatch[1]).slice(0,500):"";
-        if(title&&!results.some(r=>r.url===target))results.push({title,url:target,snippet});
+      const raw=(await response.text()).slice(0,900000);
+      let parsed:any=null;try{parsed=JSON.parse(raw);}catch{}
+      const items=Array.isArray(parsed?.data)?parsed.data:Array.isArray(parsed?.results)?parsed.results:[];
+      for(const item of items){
+        const url=String(item.url??item.link??"").trim();
+        const title=String(item.title??item.name??"").trim().slice(0,220);
+        const snippet=String(item.content??item.description??item.snippet??"").trim().slice(0,900);
+        if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
+        if(results.length>=5)break;
+      }
+      // Some Jina deployments return Markdown rather than JSON.
+      if(results.length===0){
+        const linkRegex=/\[([^\]]{2,220})\]\((https?:\/\/[^)\s]+)\)/g;
+        let match:RegExpExecArray|null;
+        while((match=linkRegex.exec(raw))!==null&&results.length<5){
+          const title=stripTags(match[1]),url=decodeHtml(match[2]);
+          if(!safeSearchUrl(url)||results.some(r=>r.url===url))continue;
+          const snippet=raw.slice(match.index+match[0].length,Math.min(raw.length,match.index+match[0].length+900)).replace(/\s+/g," ").trim();
+          results.push({title,url,snippet});
+        }
       }
     }
-  }catch(error){console.warn("DuckDuckGo search unavailable",error instanceof Error?error.message:"failed");}
-  // Fallback: Bing RSS. It is a different result format and avoids relying on the DDG page layout.
+  }catch(error){console.warn("Jina search unavailable",error instanceof Error?error.message:"failed");}
+  // Fallback: DuckDuckGo HTML results.
+  if(results.length===0){
+    try{
+      const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(query.slice(0,400)),{
+        headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"text/html,application/xhtml+xml"},
+        signal:AbortSignal.timeout(9000)
+      });
+      if(response.ok){
+        const html=(await response.text()).slice(0,900000),anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
+        let match:RegExpExecArray|null;
+        while((match=anchorRegex.exec(html))!==null&&results.length<5){
+          const href=match[0].match(/href=["']([^"']+)["']/i);if(!href)continue;
+          let url=decodeHtml(href[1]);try{const u=new URL(url,"https://duckduckgo.com");if(u.hostname.endsWith("duckduckgo.com")&&u.searchParams.has("uddg"))url=u.searchParams.get("uddg")??"";}catch{continue;}
+          if(!safeSearchUrl(url))continue;
+          const ts=match.index+match[0].length,te=html.indexOf("</a>",ts);if(te<0)continue;
+          const title=stripTags(html.slice(ts,te)).slice(0,220),after=html.slice(te,Math.min(html.length,te+1800));
+          const sm=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+          const snippet=sm?stripTags(sm[1]).slice(0,500):"";
+          if(title&&!results.some(r=>r.url===url))results.push({title,url,snippet});
+        }
+      }
+    }catch(error){console.warn("DuckDuckGo search unavailable",error instanceof Error?error.message:"failed");}
+  }
+  // Final fallback: Bing RSS.
   if(results.length===0){
     try{
       const response=await fetch("https://www.bing.com/search?format=rss&q="+encodeURIComponent(query.slice(0,400)),{
@@ -71,16 +100,13 @@ async function webSearch(query: string) {
         signal:AbortSignal.timeout(9000)
       });
       if(response.ok){
-        const xml=(await response.text()).slice(0,900000);
-        const items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
+        const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
         for(const item of items){
-          const titleMatch=item.match(/<title>([\s\S]*?)<\/title>/i);
-          const linkMatch=item.match(/<link>([\s\S]*?)<\/link>/i);
-          const descMatch=item.match(/<description>([\s\S]*?)<\/description>/i);
-          if(!titleMatch||!linkMatch)continue;
-          const title=stripTags(titleMatch[1]).slice(0,220),url=decodeHtml(linkMatch[1].trim()),snippet=descMatch?stripTags(descMatch[1]).slice(0,500):"";
+          const tm=item.match(/<title>([\s\S]*?)<\/title>/i),lm=item.match(/<link>([\s\S]*?)<\/link>/i),dm=item.match(/<description>([\s\S]*?)<\/description>/i);
+          if(!tm||!lm)continue;
+          const title=stripTags(tm[1]).slice(0,220),url=decodeHtml(lm[1].trim()),snippet=dm?stripTags(dm[1]).slice(0,500):"";
           if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
-          if(results.length>=6)break;
+          if(results.length>=5)break;
         }
       }
     }catch(error){console.warn("Bing RSS fallback unavailable",error instanceof Error?error.message:"failed");}
