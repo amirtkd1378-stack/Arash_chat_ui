@@ -141,6 +141,12 @@ async function runTask(admin:any,task:any) {
   let finalText="",provider="",model="",steps=0;
   try{
     for(let step=1;step<=task.max_steps;step++){
+      const {data:beforeStep}=await admin.from("arash_agent_tasks").select("status").eq("id",task.id).maybeSingle();
+      if(beforeStep?.status==="cancelled"){
+        await admin.from("arash_agent_runs").update({status:"cancelled",steps_used:steps,completed_at:new Date().toISOString()}).eq("id",runId);
+        await logEvent(admin,task,runId,steps,"cancelled",null,{reason:"user_cancelled"});
+        return {task_id:task.id,status:"cancelled",steps_used:steps};
+      }
       const result=await modelDecision(messages);
       provider=result.provider; model=result.model;
       const d=result.decision??{};
