@@ -186,6 +186,44 @@ async function runTask(admin:any,task:any) {
   }
 }
 
+
+async function runEvaluation(admin:any,userId:string){
+ const results:Array<{name:string;passed:boolean;detail:string}>=[];
+ const check=(name:string,passed:boolean,detail:string)=>results.push({name,passed,detail});
+ try{check("calculator_exact",calculate("12345*6789")===83810205,"۱۲۳۴۵ × ۶۷۸۹");}catch(e){check("calculator_exact",false,String(e));}
+ try{check("calculator_precedence",calculate("2+3*4")===14,"اولویت ضرب بر جمع");}catch(e){check("calculator_precedence",false,String(e));}
+ try{check("calculator_parentheses",calculate("(2+3)*4")===20,"محاسبه پرانتز");}catch(e){check("calculator_parentheses",false,String(e));}
+ check("tool_allowlist",allowedTools.has("web_search")&&allowedTools.has("calculator")&&allowedTools.has("memory_search")&&!allowedTools.has("wallet_sign"),"فقط ابزارهای خواندنی مجاز فعال‌اند.");
+ try{
+  const web=await webSearch("Supabase pg_cron documentation");
+  check("web_search",Array.isArray(web.results)&&web.results.length>0,"تعداد نتایج وب: "+(web.results?.length??0));
+ }catch(e){check("web_search",false,e instanceof Error?e.message:"خطای جست‌وجو");}
+ try{
+  const {error}=await admin.from("arash_long_term_memory").select("id",{count:"exact",head:true}).eq("user_id",userId);
+  check("memory_scope",!error,error?"خطای دسترسی حافظه":"پرس‌وجو محدود به شناسه همین کاربر بود.");
+ }catch(e){check("memory_scope",false,e instanceof Error?e.message:"خطای حافظه");}
+ try{
+  const {data:valid,error}=await admin.rpc("arash_verify_scheduler_token",{p_token:"invalid-evaluation-token"});
+  check("scheduler_guard",!error&&valid===false,"درخواست فاقد توکن معتبر رد می‌شود.");
+ }catch(e){check("scheduler_guard",false,e instanceof Error?e.message:"خطای بررسی زمان‌بند");}
+ let missionId="";
+ try{
+  const {data:task,error}=await admin.from("arash_agent_tasks").insert({user_id:userId,goal:"آزمون خودکار هوشمندی: با ابزار ماشین‌حساب حاصل ۱۲۳۴۵ ضربدر ۶۷۸۹ را محاسبه کن و پاسخ نهایی را گزارش بده.",max_steps:3,scheduled_at:new Date().toISOString()}).select("*").single();
+  if(error||!task) throw error??new Error("ساخت مأموریت آزمون ناموفق بود.");
+  missionId=task.id;
+  await runTask(admin,task);
+  const {data:done,error:readError}=await admin.from("arash_agent_tasks").select("status,result").eq("id",missionId).single();
+  if(readError) throw readError;
+  const used=(done?.result?.tool_results??[]).some((x:any)=>x.tool==="calculator"&&Number(x.result?.result)===83810205);
+  check("agent_tool_loop",done?.status==="completed"&&used,"انتخاب ابزار، اجرا، مشاهده نتیجه و پایان مأموریت.");
+ }catch(e){check("agent_tool_loop",false,e instanceof Error?e.message:"خطای آزمون عامل");}
+ const passed=results.filter(x=>x.passed).length,total=results.length,score=Math.round(passed/Math.max(1,total)*10000)/100;
+ const status=passed===total?"passed":passed>0?"partial":"failed";
+ const {data:record,error}=await admin.from("arash_agent_evaluations").insert({user_id:userId,suite_version:"1.0.0",status,score,passed_count:passed,total_count:total,results,completed_at:new Date().toISOString()}).select("*").single();
+ if(error) throw error;
+ return {evaluation:record,mission_id:missionId};
+}
+
 Deno.serve(async (req:Request)=>{
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return json({error:"Method not allowed"},405);
@@ -218,6 +256,13 @@ Deno.serve(async (req:Request)=>{
     const user=authData?.user;
     if(authError||!user) return json({error:"نشست معتبر نیست."},401);
 
+    if(action==="run_eval"){
+      return json(await runEvaluation(admin,user.id));
+    }
+    if(action==="list_evaluations"){
+      const {data,error}=await admin.from("arash_agent_evaluations").select("id,suite_version,status,score,passed_count,total_count,results,created_at,completed_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10);
+      if(error) throw error; return json({evaluations:data??[]});
+    }
     if(action==="create_task"){
       const goal=typeof body.goal==="string"?body.goal.trim():"";
       if(goal.length<5||goal.length>4000) return json({error:"هدف مأموریت باید بین ۵ تا ۴۰۰۰ نویسه باشد."},400);
