@@ -103,7 +103,6 @@ jobs:
           entry = match.group(1)
           replacements = {
               "https://esm.sh/@supabase/supabase-js@2": "@supabase/supabase-js",
-              "./arash-updater.js": "@arash/updater",
               "https://esm.sh/@capacitor/app@6.0.2?external=@capacitor/core": "@capacitor/app",
           }
           for old, new in replacements.items():
@@ -119,6 +118,7 @@ jobs:
           local_html = html[:match.start()] + '<script type="module" src="./arash-app.js"></script>' + html[match.end():]
           local_html = re.sub(r'<script type="importmap">.*?</script>\s*', '', local_html, flags=re.S)
           (out / 'index.html').write_text(local_html, encoding='utf-8')
+          shutil.copy2(root / 'arash-updater.js', root / 'android-app' / 'arash-updater.js')
           entry_path = root / 'android-app' / 'arash-app-entry.js'
           entry_path.write_text(entry, encoding='utf-8')
           if len(local_html) < 20000:
