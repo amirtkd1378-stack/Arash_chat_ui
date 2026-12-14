@@ -39,16 +39,18 @@ function safeSearchUrl(raw: string): boolean {
 async function webSearch(query: string) {
   if (!query || query.length > 400) throw new Error("عبارت جست‌وجو نامعتبر است.");
   const results:Array<{title:string;url:string;snippet:string}> = [];
+  const diagnostics:any={jina_status:null,ddg_status:null,bing_status:null,jina_preview:""};
   // Primary search provider: Jina Search (s.jina.ai), which returns ranked web results with page text.
   try{
     const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query.slice(0,400)),{
       headers:{"Accept":"application/json","User-Agent":"ArashAgent/1.0"},
       signal:AbortSignal.timeout(18000)
     });
+    diagnostics.jina_status=response.status;
     if(response.ok){
-      const raw=(await response.text()).slice(0,900000);
+      const raw=(await response.text()).slice(0,900000); diagnostics.jina_preview=raw.slice(0,450);
       let parsed:any=null;try{parsed=JSON.parse(raw);}catch{}
-      const items=Array.isArray(parsed?.data)?parsed.data:Array.isArray(parsed?.results)?parsed.results:[];
+      const items=Array.isArray(parsed?.data)?parsed.data:Array.isArray(parsed?.data?.results)?parsed.data.results:Array.isArray(parsed?.results)?parsed.results:[];
       for(const item of items){
         const url=String(item.url??item.link??"").trim();
         const title=String(item.title??item.name??"").trim().slice(0,220);
@@ -76,6 +78,7 @@ async function webSearch(query: string) {
         headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"text/html,application/xhtml+xml"},
         signal:AbortSignal.timeout(9000)
       });
+      diagnostics.ddg_status=response.status;
       if(response.ok){
         const html=(await response.text()).slice(0,900000),anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
         let match:RegExpExecArray|null;
@@ -99,6 +102,7 @@ async function webSearch(query: string) {
         headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"application/rss+xml,application/xml,text/xml"},
         signal:AbortSignal.timeout(9000)
       });
+      diagnostics.bing_status=response.status;
       if(response.ok){
         const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
         for(const item of items){
@@ -111,7 +115,7 @@ async function webSearch(query: string) {
       }
     }catch(error){console.warn("Bing RSS fallback unavailable",error instanceof Error?error.message:"failed");}
   }
-  return {query,results,retrieved_at:new Date().toISOString(),search_status:results.length?"results_found":"no_results"};
+  return {query,results,retrieved_at:new Date().toISOString(),search_status:results.length?"results_found":"no_results",diagnostics};
 }
 
 // A small recursive-descent calculator. It accepts arithmetic only; it never evaluates JavaScript.
@@ -146,7 +150,7 @@ async function modelDecision(messages: any[]) {
       const response=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json",...(p.name==="openrouter"?{"HTTP-Referer":"https://amirtkd1378-stack.github.io/Arash_chat_ui/","X-Title":"Arash Agent"}:{})},
         body:JSON.stringify(p.name==="cohere"?{model:p.model,messages:messages.map(m=>({role:m.role==="system"?"system":m.role,content:m.content})),max_tokens:1100,temperature:0.2}:{model:p.model,messages,max_tokens:1100,temperature:0.2,response_format:{type:"json_object"}}),
         signal:AbortSignal.timeout(35000)});
-      if(!response.ok){errors.push(p.name+":"+response.status);continue;}
+      if(!response.ok){const detail=(await response.text()).slice(0,500);errors.push(p.name+":"+response.status+":"+detail);continue;}
       const data=await response.json();
       const content=p.name==="cohere"?data?.message?.content?.find((x:any)=>x.type==="text")?.text:data?.choices?.[0]?.message?.content;
       if(typeof content!=="string"||!content.trim()){errors.push(p.name+":empty");continue;}
