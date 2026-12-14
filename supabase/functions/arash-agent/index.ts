@@ -62,9 +62,9 @@ async function webSearch(query: string) {
       const response=await fetch("https://www.google.com/search?q="+encodeURIComponent(query.slice(0,400))+"&num=8",{headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Accept":"text/html"},signal:AbortSignal.timeout(10000)});
       if(response.ok){
         const html=(await response.text()).slice(0,900000);
-        const anchors=html.match(/<a\\b[^>]*href=["']https?:\\/\\/[^"']+["'][^>]*>[\\s\\S]*?<\\/a>/gi)??[];
+        const anchors=html.match(/<a\b[^>]*href=["']https?:\/\/[^"']+["'][^>]*>[\s\S]*?<\/a>/gi)??[];
         for(const tag of anchors){
-          const href=tag.match(/href=["'](https?:\\/\\/[^"']+)["']/i),heading=tag.match(/<h3[^>]*>([\\s\\S]*?)<\\/h3>/i);
+          const href=tag.match(/href=["'](https?:\/\/[^"']+)["']/i),heading=tag.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
           if(!href||!heading)continue;
           let url=decodeHtml(href[1]);
           try{const u=new URL(url);if(u.hostname.endsWith("google.com")&&u.pathname==="/url"&&u.searchParams.has("q"))url=u.searchParams.get("q")??url;}catch{continue;}
@@ -86,7 +86,7 @@ async function webSearch(query: string) {
           const href=m[0].match(/href=["']([^"']+)["']/i);if(!href)continue;
           let url=decodeHtml(href[1]);try{const u=new URL(url,"https://duckduckgo.com");if(u.hostname.endsWith("duckduckgo.com")&&u.searchParams.has("uddg"))url=u.searchParams.get("uddg")??"";}catch{continue;}
           const ts=m.index+m[0].length,te=html.indexOf("</a>",ts);if(te<0)continue;
-          const title=stripTags(html.slice(ts,te)),tail=html.slice(te,Math.min(html.length,te+1600)),sm=tail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/div>/i);
+          const title=stripTags(html.slice(ts,te)),tail=html.slice(te,Math.min(html.length,te+1600)),sm=tail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
           add(title,url,sm?stripTags(sm[1]):"");
         }
         if(results.length)provider="duckduckgo";
@@ -98,9 +98,9 @@ async function webSearch(query: string) {
     try{
       const response=await fetch("https://www.bing.com/search?format=rss&q="+encodeURIComponent(query.slice(0,400)),{headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"application/rss+xml,application/xml,text/xml"},signal:AbortSignal.timeout(9000)});
       if(response.ok){
-        const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\\s\\S]*?<\\/item>/gi)??[];
+        const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
         for(const item of items){
-          const tm=item.match(/<title>([\\s\\S]*?)<\\/title>/i),lm=item.match(/<link>([\\s\\S]*?)<\\/link>/i),dm=item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+          const tm=item.match(/<title>([\s\S]*?)<\/title>/i),lm=item.match(/<link>([\s\S]*?)<\/link>/i),dm=item.match(/<description>([\s\S]*?)<\/description>/i);
           if(tm&&lm)add(stripTags(tm[1]),decodeHtml(lm[1].trim()),dm?stripTags(dm[1]):"");
           if(results.length>=8)break;
         }
@@ -110,7 +110,7 @@ async function webSearch(query: string) {
   }
   // Reject generic search-engine noise: require at least two meaningful query terms when available.
   const stop=new Set(["the","and","for","with","about","official","documentation","docs","search","find","latest","best","what","where","how","من","برای","درباره","را","در","و","از","به","که","یک"]);
-  const terms=(query.toLowerCase().match(/[a-z0-9_]{3,}|[\\u0600-\\u06ff]{2,}/g)??[]).filter(x=>!stop.has(x));
+  const terms=(query.toLowerCase().match(/[a-z0-9_]{3,}|[\u0600-\u06ff]{2,}/g)??[]).filter(x=>!stop.has(x));
   if(terms.length>1){
     const relevant=results.filter(r=>{const text=(r.title+" "+r.snippet+" "+r.url).toLowerCase().replace(/-/g,"_");return terms.filter(t=>text.includes(t)).length>=2;});
     if(relevant.length)results=relevant;else results=[];
