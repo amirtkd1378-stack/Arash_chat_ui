@@ -2,7 +2,7 @@
   "name": "arash-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Arash Android wrapper with local bundled UI and native updater",
+  "description": "Arash Android wrapper with local UI bundle, no remote page dependency, and native updater",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
