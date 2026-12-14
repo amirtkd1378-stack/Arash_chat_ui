@@ -394,6 +394,13 @@ Deno.serve(async (req:Request)=>{
       if(error||valid!==true) return json({error:"scheduler_unauthorized"},401);
       const {data:dueSchedules}=await admin.from("arash_agent_schedules").select("*").eq("enabled",true).lte("next_run_at",new Date().toISOString()).limit(10);
       for(const schedule of dueSchedules??[]){
+        if(schedule.last_task_id){
+          const {data:previous}=await admin.from("arash_agent_tasks").select("status").eq("id",schedule.last_task_id).maybeSingle();
+          if(previous&&["queued","running"].includes(previous.status)){
+            await admin.from("arash_agent_schedules").update({next_run_at:new Date(Date.now()+schedule.interval_minutes*60000).toISOString(),updated_at:new Date().toISOString()}).eq("id",schedule.id);
+            continue;
+          }
+        }
         const {data:created}=await admin.from("arash_agent_tasks").insert({user_id:schedule.user_id,goal:schedule.goal,scheduled_at:new Date().toISOString(),max_steps:6}).select("id").single();
         if(created) await admin.from("arash_agent_schedules").update({last_task_id:created.id,next_run_at:new Date(Date.now()+schedule.interval_minutes*60000).toISOString(),updated_at:new Date().toISOString()}).eq("id",schedule.id);
       }
