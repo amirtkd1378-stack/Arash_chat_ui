@@ -258,6 +258,7 @@ body{background:var(--bg)}
    <div class="agent-controls">
     <button id="agentSubmit" type="button">ثبت مأموریت</button>
     <button id="agentRunNow" class="secondary" type="button">ثبت و اجرای فوری</button>
+    <button id="agentEval" class="secondary" type="button">آزمون هوشمندی</button>
    </div>
    <div class="agent-schedule">
     <label for="agentInterval">تکرار خودکار (دقیقه؛ حداقل ۱۵)</label>
@@ -265,6 +266,7 @@ body{background:var(--bg)}
     <button id="agentCreateSchedule" class="secondary" type="button">ساخت پیگیری زمان‌بندی‌شده</button>
    </div>
    <div id="agentStatus" role="status" aria-live="polite"></div>
+   <div id="agentEvalResult" class="agent-card" hidden></div>
    <h3>مأموریت‌ها</h3><div id="agentTasks"></div>
    <h3>پیگیری‌های خودکار</h3><div id="agentSchedules"></div>
   </section>
@@ -654,6 +656,22 @@ async function loadAgentPanel(){
 }
 $('agentToggle').onclick=async()=>{$('agentPanel').hidden=!$('agentPanel').hidden;if(!$('agentPanel').hidden)await loadAgentPanel();};
 $('agentRefresh').onclick=loadAgentPanel;
+
+$('agentEval').onclick=async()=>{
+ const button=$('agentEval'),box=$('agentEvalResult');button.disabled=true;box.hidden=false;box.textContent='در حال اجرای آزمون‌های هوشمندی آرش...';
+ try{
+  const response=await callAgent({action:'run_eval'}),ev=response.evaluation;
+  box.replaceChildren();
+  const title=document.createElement('strong');title.textContent='نتیجه آزمون: '+ev.score+'٪ ('+ev.passed_count+' از '+ev.total_count+')';
+  const detail=document.createElement('p');detail.textContent=ev.status==='passed'?'همه آزمون‌ها موفق بودند.':ev.status==='partial'?'بعضی آزمون‌ها نیاز به اصلاح دارند.':'آزمون‌ها ناموفق بودند.';
+  box.append(title,detail);
+  (ev.results||[]).forEach(item=>{const line=document.createElement('p');line.textContent=(item.passed?'✓ ':'✕ ')+item.name+' — '+item.detail;box.append(line);});
+  agentMessage('ارزیابی ثبت شد؛ امتیاز '+ev.score+' درصد.');
+  await loadAgentPanel();
+ }catch(e){box.textContent='اجرای آزمون ناموفق بود: '+(e.message||'خطای نامشخص');}
+ finally{button.disabled=false;}
+};
+
 $('agentSubmit').onclick=async()=>{
  const goal=$('agentGoal').value.trim();if(goal.length<5){agentMessage('هدف مأموریت را دقیق‌تر بنویس.');return;}
  $('agentSubmit').disabled=true;
