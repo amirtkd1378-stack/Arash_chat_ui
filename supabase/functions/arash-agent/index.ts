@@ -38,84 +38,84 @@ function safeSearchUrl(raw: string): boolean {
 }
 async function webSearch(query: string) {
   if (!query || query.length > 400) throw new Error("عبارت جست‌وجو نامعتبر است.");
-  const results:Array<{title:string;url:string;snippet:string}> = [];
-  const diagnostics:any={jina_status:null,ddg_status:null,bing_status:null,jina_preview:""};
-  // Primary search provider: Jina Search (s.jina.ai), which returns ranked web results with page text.
-  try{
-    const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query.slice(0,400)),{
-      headers:{"Accept":"application/json","User-Agent":"ArashAgent/1.0"},
-      signal:AbortSignal.timeout(18000)
-    });
-    diagnostics.jina_status=response.status;
-    if(response.ok){
-      const raw=(await response.text()).slice(0,900000); diagnostics.jina_preview=raw.slice(0,450);
-      let parsed:any=null;try{parsed=JSON.parse(raw);}catch{}
-      const items=Array.isArray(parsed?.data)?parsed.data:Array.isArray(parsed?.data?.results)?parsed.data.results:Array.isArray(parsed?.results)?parsed.results:[];
-      for(const item of items){
-        const url=String(item.url??item.link??"").trim();
-        const title=String(item.title??item.name??"").trim().slice(0,220);
-        const snippet=String(item.content??item.description??item.snippet??"").trim().slice(0,900);
-        if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
-        if(results.length>=5)break;
+  let results:Array<{title:string;url:string;snippet:string}> = [];
+  let provider="none";
+  const add=(title:string,url:string,snippet:string)=>{
+    if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title:title.slice(0,220),url,snippet:snippet.slice(0,900)});
+  };
+  // Jina Search is used only when an API key has been configured; unauthenticated search currently returns 401.
+  const jinaKey=env("JINA_API_KEY");
+  if(jinaKey){
+    try{
+      const response=await fetch("https://s.jina.ai/"+encodeURIComponent(query.slice(0,400)),{headers:{"Accept":"application/json","Authorization":"Bearer "+jinaKey},signal:AbortSignal.timeout(15000)});
+      if(response.ok){
+        const raw=(await response.text()).slice(0,900000);let parsed:any=null;try{parsed=JSON.parse(raw);}catch{}
+        const items=Array.isArray(parsed?.data)?parsed.data:Array.isArray(parsed?.results)?parsed.results:[];
+        for(const item of items)add(String(item.title??""),String(item.url??item.link??""),String(item.content??item.description??item.snippet??""));
+        if(results.length)provider="jina";
       }
-      // Some Jina deployments return Markdown rather than JSON.
-      if(results.length===0){
-        const linkRegex=/\[([^\]]{2,220})\]\((https?:\/\/[^)\s]+)\)/g;
-        let match:RegExpExecArray|null;
-        while((match=linkRegex.exec(raw))!==null&&results.length<5){
-          const title=stripTags(match[1]),url=decodeHtml(match[2]);
-          if(!safeSearchUrl(url)||results.some(r=>r.url===url))continue;
-          const snippet=raw.slice(match.index+match[0].length,Math.min(raw.length,match.index+match[0].length+900)).replace(/\s+/g," ").trim();
-          results.push({title,url,snippet});
-        }
-      }
-    }
-  }catch(error){console.warn("Jina search unavailable",error instanceof Error?error.message:"failed");}
-  // Fallback: DuckDuckGo HTML results.
+    }catch(error){console.warn("Jina search unavailable",error instanceof Error?error.message:"failed");}
+  }
+  // Google HTML fallback.
   if(results.length===0){
     try{
-      const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(query.slice(0,400)),{
-        headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"text/html,application/xhtml+xml"},
-        signal:AbortSignal.timeout(9000)
-      });
-      diagnostics.ddg_status=response.status;
+      const response=await fetch("https://www.google.com/search?q="+encodeURIComponent(query.slice(0,400))+"&num=8",{headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Accept":"text/html"},signal:AbortSignal.timeout(10000)});
       if(response.ok){
-        const html=(await response.text()).slice(0,900000),anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
-        let match:RegExpExecArray|null;
-        while((match=anchorRegex.exec(html))!==null&&results.length<5){
-          const href=match[0].match(/href=["']([^"']+)["']/i);if(!href)continue;
-          let url=decodeHtml(href[1]);try{const u=new URL(url,"https://duckduckgo.com");if(u.hostname.endsWith("duckduckgo.com")&&u.searchParams.has("uddg"))url=u.searchParams.get("uddg")??"";}catch{continue;}
-          if(!safeSearchUrl(url))continue;
-          const ts=match.index+match[0].length,te=html.indexOf("</a>",ts);if(te<0)continue;
-          const title=stripTags(html.slice(ts,te)).slice(0,220),after=html.slice(te,Math.min(html.length,te+1800));
-          const sm=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
-          const snippet=sm?stripTags(sm[1]).slice(0,500):"";
-          if(title&&!results.some(r=>r.url===url))results.push({title,url,snippet});
+        const html=(await response.text()).slice(0,900000);
+        const anchors=html.match(/<a\\b[^>]*href=["']https?:\\/\\/[^"']+["'][^>]*>[\\s\\S]*?<\\/a>/gi)??[];
+        for(const tag of anchors){
+          const href=tag.match(/href=["'](https?:\\/\\/[^"']+)["']/i),heading=tag.match(/<h3[^>]*>([\\s\\S]*?)<\\/h3>/i);
+          if(!href||!heading)continue;
+          let url=decodeHtml(href[1]);
+          try{const u=new URL(url);if(u.hostname.endsWith("google.com")&&u.pathname==="/url"&&u.searchParams.has("q"))url=u.searchParams.get("q")??url;}catch{continue;}
+          const title=stripTags(heading[1]);const pos=html.indexOf(tag);const tail=html.slice(pos+tag.length,Math.min(html.length,pos+tag.length+1200));
+          add(title,url,stripTags(tail));
+          if(results.length>=8)break;
         }
+        if(results.length)provider="google";
+      }
+    }catch(error){console.warn("Google search unavailable",error instanceof Error?error.message:"failed");}
+  }
+  // DuckDuckGo fallback.
+  if(results.length===0){
+    try{
+      const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(query.slice(0,400)),{headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(9000)});
+      if(response.ok){
+        const html=(await response.text()).slice(0,900000),anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;let m:RegExpExecArray|null;
+        while((m=anchorRegex.exec(html))!==null&&results.length<8){
+          const href=m[0].match(/href=["']([^"']+)["']/i);if(!href)continue;
+          let url=decodeHtml(href[1]);try{const u=new URL(url,"https://duckduckgo.com");if(u.hostname.endsWith("duckduckgo.com")&&u.searchParams.has("uddg"))url=u.searchParams.get("uddg")??"";}catch{continue;}
+          const ts=m.index+m[0].length,te=html.indexOf("</a>",ts);if(te<0)continue;
+          const title=stripTags(html.slice(ts,te)),tail=html.slice(te,Math.min(html.length,te+1600)),sm=tail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/div>/i);
+          add(title,url,sm?stripTags(sm[1]):"");
+        }
+        if(results.length)provider="duckduckgo";
       }
     }catch(error){console.warn("DuckDuckGo search unavailable",error instanceof Error?error.message:"failed");}
   }
-  // Final fallback: Bing RSS.
+  // Bing RSS final fallback.
   if(results.length===0){
     try{
-      const response=await fetch("https://www.bing.com/search?format=rss&q="+encodeURIComponent(query.slice(0,400)),{
-        headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"application/rss+xml,application/xml,text/xml"},
-        signal:AbortSignal.timeout(9000)
-      });
-      diagnostics.bing_status=response.status;
+      const response=await fetch("https://www.bing.com/search?format=rss&q="+encodeURIComponent(query.slice(0,400)),{headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"application/rss+xml,application/xml,text/xml"},signal:AbortSignal.timeout(9000)});
       if(response.ok){
-        const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\s\S]*?<\/item>/gi)??[];
+        const xml=(await response.text()).slice(0,900000),items=xml.match(/<item[\\s\\S]*?<\\/item>/gi)??[];
         for(const item of items){
-          const tm=item.match(/<title>([\s\S]*?)<\/title>/i),lm=item.match(/<link>([\s\S]*?)<\/link>/i),dm=item.match(/<description>([\s\S]*?)<\/description>/i);
-          if(!tm||!lm)continue;
-          const title=stripTags(tm[1]).slice(0,220),url=decodeHtml(lm[1].trim()),snippet=dm?stripTags(dm[1]).slice(0,500):"";
-          if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
-          if(results.length>=5)break;
+          const tm=item.match(/<title>([\\s\\S]*?)<\\/title>/i),lm=item.match(/<link>([\\s\\S]*?)<\\/link>/i),dm=item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+          if(tm&&lm)add(stripTags(tm[1]),decodeHtml(lm[1].trim()),dm?stripTags(dm[1]):"");
+          if(results.length>=8)break;
         }
+        if(results.length)provider="bing_rss";
       }
     }catch(error){console.warn("Bing RSS fallback unavailable",error instanceof Error?error.message:"failed");}
   }
-  return {query,results,retrieved_at:new Date().toISOString(),search_status:results.length?"results_found":"no_results",diagnostics};
+  // Reject generic search-engine noise: require at least two meaningful query terms when available.
+  const stop=new Set(["the","and","for","with","about","official","documentation","docs","search","find","latest","best","what","where","how","من","برای","درباره","را","در","و","از","به","که","یک"]);
+  const terms=(query.toLowerCase().match(/[a-z0-9_]{3,}|[\\u0600-\\u06ff]{2,}/g)??[]).filter(x=>!stop.has(x));
+  if(terms.length>1){
+    const relevant=results.filter(r=>{const text=(r.title+" "+r.snippet+" "+r.url).toLowerCase().replace(/-/g,"_");return terms.filter(t=>text.includes(t)).length>=2;});
+    if(relevant.length)results=relevant;else results=[];
+  }
+  return {query,results,retrieved_at:new Date().toISOString(),search_provider:provider,search_status:results.length?"results_found":"no_relevant_results"};
 }
 
 // A small recursive-descent calculator. It accepts arithmetic only; it never evaluates JavaScript.
@@ -148,7 +148,7 @@ async function modelDecision(messages: any[]) {
   for(const p of providers){
     try{
       const response=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json",...(p.name==="openrouter"?{"HTTP-Referer":"https://amirtkd1378-stack.github.io/Arash_chat_ui/","X-Title":"Arash Agent"}:{})},
-        body:JSON.stringify(p.name==="cohere"?{model:p.model,messages:messages.map(m=>({role:m.role==="system"?"system":m.role,content:m.content})),max_tokens:1100,temperature:0.2}:{model:p.model,messages,max_tokens:1100,temperature:0.2,response_format:{type:"json_object"}}),
+        body:JSON.stringify(p.name==="cohere"?{model:p.model,messages:messages.map(m=>({role:m.role==="system"?"system":m.role,content:m.content})),max_tokens:1100,temperature:0.2}:{model:p.model,messages,max_tokens:1100,temperature:0.2}),
         signal:AbortSignal.timeout(35000)});
       if(!response.ok){const detail=(await response.text()).slice(0,500);errors.push(p.name+":"+response.status+":"+detail);continue;}
       const data=await response.json();
