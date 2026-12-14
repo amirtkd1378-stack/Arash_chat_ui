@@ -97,7 +97,7 @@ jobs:
           import re, shutil
           root = Path('.')
           html = (root / 'index.html').read_text(encoding='utf-8')
-          match = re.search(r'<script type="module">\\s*(.*?)\\s*</script>', html, re.S)
+          match = re.search(r'<script type="module">\s*(.*?)\s*</script>', html, re.S)
           if not match:
               raise SystemExit('Arash application module was not found')
           entry = match.group(1)
@@ -117,7 +117,7 @@ jobs:
           for name in ['assets', 'icons']:
               shutil.copytree(root / name, out / name, dirs_exist_ok=True)
           local_html = html[:match.start()] + '<script type="module" src="./arash-app.js"></script>' + html[match.end():]
-          local_html = re.sub(r'<script type="importmap">.*?</script>\\s*', '', local_html, flags=re.S)
+          local_html = re.sub(r'<script type="importmap">.*?</script>\s*', '', local_html, flags=re.S)
           (out / 'index.html').write_text(local_html, encoding='utf-8')
           entry_path = root / 'android-app' / 'arash-app-entry.js'
           entry_path.write_text(entry, encoding='utf-8')
@@ -125,7 +125,7 @@ jobs:
               raise SystemExit('Local Arash UI unexpectedly small; refusing placeholder APK')
           print(f'Prepared local UI: {len(local_html)} HTML characters')
           PY
-          npx esbuild android-app/arash-app-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=android-app/www/arash-app.js
+          android-app/node_modules/.bin/esbuild android-app/arash-app-entry.js --bundle --format=esm --platform=browser --target=es2020 --outfile=android-app/www/arash-app.js
           test -s android-app/www/arash-app.js
           grep -q 'گفت‌وگو با آرش' android-app/www/index.html
           if grep -q 'github.io/Arash_chat_ui' android-app/www/index.html; then echo 'Remote GitHub Pages dependency remains'; exit 1; fi
@@ -227,7 +227,7 @@ jobs:
           sudo apt-get install -y p7zip-full
           mkdir -p private-output
           cp android-app/android/app/build/outputs/apk/debug/app-debug.apk private-output/Arash-Beta-1.0.4.apk
-          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta-1.0.2.apk
+          7z a -tzip -mem=AES256 -p"$APK_PASSWORD" Arash-Android-Test-Private.zip private-output/Arash-Beta-1.0.4.apk
           rm -rf private-output
 
       - name: Upload encrypted test package
