@@ -38,28 +38,34 @@ function safeSearchUrl(raw: string): boolean {
 }
 async function webSearch(query: string) {
   if (!query || query.length > 400) throw new Error("عبارت جست‌وجو نامعتبر است.");
-  const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; ArashAgent/1.0)", "Accept": "text/html" },
+  const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query.slice(0,400)), {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ArashResearch/1.0)", "Accept": "text/html,application/xhtml+xml" },
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("جست‌وجوی وب در دسترس نیست: " + response.status);
-  const html = (await response.text()).slice(0, 900000);
-  const results: Array<{title:string;url:string;snippet:string}> = [];
-  const blocks = html.match(/<div class="result[^"]*"[^>]*>[\s\S]*?<\/div>\s*<\/div>/gi) ?? [];
-  for (const block of blocks) {
-    const a = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    if (!a) continue;
-    let url = decodeHtml(a[1]);
-    try {
-      const parsed = new URL(url);
-      if (parsed.hostname.includes("duckduckgo.com") && parsed.searchParams.has("uddg")) url = decodeURIComponent(parsed.searchParams.get("uddg")!);
-    } catch { continue; }
-    if (!safeSearchUrl(url)) continue;
-    const sn = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/[^>]+>/i);
-    results.push({ title: stripTags(a[2]).slice(0,180), url, snippet: sn ? stripTags(sn[1]).slice(0,500) : "" });
-    if (results.length >= 6) break;
+  const html = (await response.text()).slice(0,900000);
+  const results:Array<{title:string;url:string;snippet:string}> = [];
+  const anchorRegex = /<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
+  let match:RegExpExecArray|null;
+  while((match=anchorRegex.exec(html))!==null && results.length<6){
+    const tag=match[0], hrefMatch=tag.match(/href=["']([^"']+)["']/i);
+    if(!hrefMatch) continue;
+    let target=decodeHtml(hrefMatch[1]);
+    try{
+      const parsed=new URL(target,"https://duckduckgo.com");
+      if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg")) target=parsed.searchParams.get("uddg")??"";
+    }catch{continue;}
+    if(!safeSearchUrl(target)) continue;
+    const titleStart=match.index+tag.length, titleEnd=html.indexOf("</a>",titleStart);
+    if(titleEnd<0) continue;
+    const title=stripTags(html.slice(titleStart,titleEnd)).slice(0,220);
+    const after=html.slice(titleEnd,Math.min(html.length,titleEnd+1800));
+    const snippetMatch=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+    const snippet=snippetMatch?stripTags(snippetMatch[1]).slice(0,500):"";
+    if(!title||results.some(r=>r.url===target)) continue;
+    results.push({title,url:target,snippet});
   }
-  return { query, results, retrieved_at: new Date().toISOString() };
+  return {query,results,retrieved_at:new Date().toISOString()};
 }
 
 // A small recursive-descent calculator. It accepts arithmetic only; it never evaluates JavaScript.
