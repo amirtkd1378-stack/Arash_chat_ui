@@ -144,20 +144,40 @@ async function modelDecision(messages: any[]) {
     { name:"cohere", key:env("cohere_api_key")||env("COHERE_API_KEY"), url:"https://api.cohere.com/v2/chat", model:"command-r7b-12-2024" },
     { name:"openrouter", key:env("openrouter_api_key")||env("OPENROUTER_API_KEY"), url:"https://openrouter.ai/api/v1/chat/completions", model:"openrouter/free" },
   ].filter(p=>p.key);
-  const errors: string[]=[];
+  const errors:string[]=[];
   for(const p of providers){
-    try{
-      const response=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json",...(p.name==="openrouter"?{"HTTP-Referer":"https://amirtkd1378-stack.github.io/Arash_chat_ui/","X-Title":"Arash Agent"}:{})},
-        body:JSON.stringify(p.name==="cohere"?{model:p.model,messages:messages.map(m=>({role:m.role==="system"?"system":m.role,content:m.content})),max_tokens:1100,temperature:0.2}:{model:p.model,messages,max_tokens:1100,temperature:0.2}),
-        signal:AbortSignal.timeout(35000)});
-      if(!response.ok){const detail=(await response.text()).slice(0,500);errors.push(p.name+":"+response.status+":"+detail);continue;}
-      const data=await response.json();
-      const content=p.name==="cohere"?data?.message?.content?.find((x:any)=>x.type==="text")?.text:data?.choices?.[0]?.message?.content;
-      if(typeof content!=="string"||!content.trim()){errors.push(p.name+":empty");continue;}
-      return { decision:parseJson(content), provider:p.name, model:p.model };
-    }catch(e){errors.push(p.name+":"+(e instanceof Error?e.message:"failed"));}
+    const variants=p.name==="groq"?[
+      {model:p.model,messages,max_completion_tokens:2600,temperature:0.2,reasoning_effort:"low",reasoning_format:"hidden",response_format:{type:"json_object"}},
+      {model:p.model,messages,max_completion_tokens:3200,temperature:0.2,reasoning_effort:"low",reasoning_format:"hidden"}
+    ]:[
+      p.name==="cohere"
+        ? {model:p.model,messages:messages.map(m=>({role:m.role==="system"?"system":m.role,content:m.content})),max_tokens:1600,temperature:0.2}
+        : {model:p.model,messages,max_tokens:1600,temperature:0.2}
+    ];
+    for(const requestBody of variants){
+      try{
+        const response=await fetch(p.url,{method:"POST",headers:{"Authorization":"Bearer "+p.key,"Content-Type":"application/json",...(p.name==="openrouter"?{"HTTP-Referer":"https://amirtkd1378-stack.github.io/Arash_chat_ui/","X-Title":"Arash Agent"}:{})},
+          body:JSON.stringify(requestBody),signal:AbortSignal.timeout(40000)});
+        if(!response.ok){
+          const detail=(await response.text()).slice(0,500);
+          errors.push(p.name+":"+response.status+":"+detail);
+          if(p.name==="groq"&&detail.includes("json_validate_failed"))continue;
+          break;
+        }
+        const data=await response.json();
+        const content=p.name==="cohere"?data?.message?.content?.find((x:any)=>x.type==="text")?.text:data?.choices?.[0]?.message?.content;
+        if(typeof content!=="string"||!content.trim()){
+          const msg=data?.choices?.[0]?.message??{};
+          errors.push(p.name+":empty:"+JSON.stringify({finish_reason:data?.choices?.[0]?.finish_reason,message_keys:Object.keys(msg)}));
+          if(p.name==="groq")continue;
+          break;
+        }
+        try{return {decision:parseJson(content),provider:p.name,model:p.model};}
+        catch(e){errors.push(p.name+":invalid_json:"+(e instanceof Error?e.message:"parse_failed"));if(p.name==="groq")continue;break;}
+      }catch(e){errors.push(p.name+":"+(e instanceof Error?e.message:"failed"));break;}
+    }
   }
-  throw new Error("هیچ موتور متنی در دسترس نیست: "+errors.join(", "));
+  throw new Error("هیچ موتور متنی در دسترس نیست: "+errors.join(", ").slice(0,1800));
 }
 
 async function executeTool(admin:any,userId:string,name:string,args:any) {
