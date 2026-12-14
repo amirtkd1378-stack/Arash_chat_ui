@@ -38,34 +38,54 @@ function safeSearchUrl(raw: string): boolean {
 }
 async function webSearch(query: string) {
   if (!query || query.length > 400) throw new Error("عبارت جست‌وجو نامعتبر است.");
-  const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query.slice(0,400)), {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; ArashResearch/1.0)", "Accept": "text/html,application/xhtml+xml" },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Error("جست‌وجوی وب در دسترس نیست: " + response.status);
-  const html = (await response.text()).slice(0,900000);
   const results:Array<{title:string;url:string;snippet:string}> = [];
-  const anchorRegex = /<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
-  let match:RegExpExecArray|null;
-  while((match=anchorRegex.exec(html))!==null && results.length<6){
-    const tag=match[0], hrefMatch=tag.match(/href=["']([^"']+)["']/i);
-    if(!hrefMatch) continue;
-    let target=decodeHtml(hrefMatch[1]);
+  // Primary: DuckDuckGo HTML results.
+  try{
+    const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(query.slice(0,400)),{
+      headers:{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36","Accept":"text/html,application/xhtml+xml"},
+      signal:AbortSignal.timeout(9000)
+    });
+    if(response.ok){
+      const html=(await response.text()).slice(0,900000);
+      const anchorRegex=/<a(?=[^>]*class=["'][^"']*result__a)[^>]*>/gi;
+      let match:RegExpExecArray|null;
+      while((match=anchorRegex.exec(html))!==null&&results.length<6){
+        const hrefMatch=match[0].match(/href=["']([^"']+)["']/i);if(!hrefMatch)continue;
+        let target=decodeHtml(hrefMatch[1]);
+        try{const parsed=new URL(target,"https://duckduckgo.com");if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg"))target=parsed.searchParams.get("uddg")??"";}catch{continue;}
+        if(!safeSearchUrl(target))continue;
+        const titleStart=match.index+match[0].length,titleEnd=html.indexOf("</a>",titleStart);if(titleEnd<0)continue;
+        const title=stripTags(html.slice(titleStart,titleEnd)).slice(0,220);
+        const after=html.slice(titleEnd,Math.min(html.length,titleEnd+1800));
+        const snippetMatch=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+        const snippet=snippetMatch?stripTags(snippetMatch[1]).slice(0,500):"";
+        if(title&&!results.some(r=>r.url===target))results.push({title,url:target,snippet});
+      }
+    }
+  }catch(error){console.warn("DuckDuckGo search unavailable",error instanceof Error?error.message:"failed");}
+  // Fallback: Bing RSS. It is a different result format and avoids relying on the DDG page layout.
+  if(results.length===0){
     try{
-      const parsed=new URL(target,"https://duckduckgo.com");
-      if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg")) target=parsed.searchParams.get("uddg")??"";
-    }catch{continue;}
-    if(!safeSearchUrl(target)) continue;
-    const titleStart=match.index+tag.length, titleEnd=html.indexOf("</a>",titleStart);
-    if(titleEnd<0) continue;
-    const title=stripTags(html.slice(titleStart,titleEnd)).slice(0,220);
-    const after=html.slice(titleEnd,Math.min(html.length,titleEnd+1800));
-    const snippetMatch=after.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
-    const snippet=snippetMatch?stripTags(snippetMatch[1]).slice(0,500):"";
-    if(!title||results.some(r=>r.url===target)) continue;
-    results.push({title,url:target,snippet});
+      const response=await fetch("https://www.bing.com/search?format=rss&q="+encodeURIComponent(query.slice(0,400)),{
+        headers:{"User-Agent":"Mozilla/5.0 (compatible; ArashResearch/1.0)","Accept":"application/rss+xml,application/xml,text/xml"},
+        signal:AbortSignal.timeout(9000)
+      });
+      if(response.ok){
+        const xml=(await response.text()).slice(0,900000);
+        const items=xml.match(/<item[\\s\\S]*?<\\/item>/gi)??[];
+        for(const item of items){
+          const titleMatch=item.match(/<title>([\\s\\S]*?)<\\/title>/i);
+          const linkMatch=item.match(/<link>([\\s\\S]*?)<\\/link>/i);
+          const descMatch=item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+          if(!titleMatch||!linkMatch)continue;
+          const title=stripTags(titleMatch[1]).slice(0,220),url=decodeHtml(linkMatch[1].trim()),snippet=descMatch?stripTags(descMatch[1]).slice(0,500):"";
+          if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title,url,snippet});
+          if(results.length>=6)break;
+        }
+      }
+    }catch(error){console.warn("Bing RSS fallback unavailable",error instanceof Error?error.message:"failed");}
   }
-  return {query,results,retrieved_at:new Date().toISOString()};
+  return {query,results,retrieved_at:new Date().toISOString(),search_status:results.length?"results_found":"no_results"};
 }
 
 // A small recursive-descent calculator. It accepts arithmetic only; it never evaluates JavaScript.
@@ -177,6 +197,10 @@ async function runTask(admin:any,task:any) {
       catch(e){toolResult={error:e instanceof Error?e.message:"tool_failed"};}
       transcript.push({step,tool,result:toolResult});
       await logEvent(admin,task,runId,step,"tool_result",tool,{result:toolResult});
+      if(tool==="web_search"&&(!Array.isArray(toolResult?.results)||toolResult.results.length===0)){
+        finalText="جست‌وجوی وب اجرا شد، اما موتورهای جست‌وجوی در دسترس نتیجه قابل‌استفاده‌ای برنگرداندند. برای جلوگیری از ساختن منبع، مأموریت متوقف شد؛ می‌توان بعداً با منبع جست‌وجوی دیگری ادامه داد.";
+        break;
+      }
       messages.push({role:"assistant",content:JSON.stringify({summary,tool,arguments:args})});
       messages.push({role:"user",content:"نتیجه ابزار "+tool+": "+JSON.stringify(toolResult).slice(0,7000)+"\nاکنون گام بعدی را انتخاب کن یا اگر شواهد کافی است پایان بده."});
       await admin.from("arash_agent_tasks").update({current_step:step,plan:transcript,lease_until:new Date(Date.now()+240000).toISOString(),updated_at:new Date().toISOString()}).eq("id",task.id);
