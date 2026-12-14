@@ -460,6 +460,7 @@ Deno.serve(async (req: Request) => {
     const { data: memoryRows, error: memoryError } = await admin.from("arash_long_term_memory")
       .select("id,content,memory_type,memory_layer,importance,confidence,tags,expires_at,updated_at")
       .eq("user_id", user.id)
+      .eq("is_current", true)
       .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
       .order("updated_at", { ascending: false })
       .limit(150);
@@ -1258,6 +1259,7 @@ ${(assetMemoryText || "رسانهٔ قابل بازیابی ثبت نشده اس
                 .eq("user_id", user.id)
                 .eq("memory_layer", layer)
                 .eq("content", content)
+                .eq("is_current", true)
                 .maybeSingle();
               if (findMemoryError) throw findMemoryError;
 
