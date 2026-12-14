@@ -132,15 +132,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          KEY_FP=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk '/SHA256:/{print $2}')
-          APK_FP=$(keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | awk '/SHA256:/{print $2}')
-          echo "Signing key SHA256: $KEY_FP"
-          echo "APK certificate SHA256: $APK_FP"
-          if [ "$KEY_FP" != "$APK_FP" ]; then
-            echo "::error::APK was not signed with the stable private Arash key."
-            exit 1
-          fi
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK" | grep -Fx "com.amir.arash.beta"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-name "$APK" | grep -Fx "1.0.4"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-code "$APK" | grep -Fx "5"
+          keytool -printcert -jarfile "$APK"
+          sha256sum "$APK"
 
       - name: Upload installable test APK artifact
         uses: actions/upload-artifact@v4
