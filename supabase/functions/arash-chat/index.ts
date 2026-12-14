@@ -299,7 +299,7 @@ async function runTextModelWithFallback(args: {
 }
 
 
-async function createArashMemoryEmbedding(text: string, accountId: string, apiToken: string): Promise<number[] | null> {
+async function createArashMemoryEmbedding(text: string, accountId: string | undefined, apiToken: string | undefined): Promise<number[] | null> {
   if (!accountId || !apiToken || !text.trim()) return null;
   try {
     const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/@cf/baai/bge-m3", {
@@ -497,7 +497,7 @@ Deno.serve(async (req: Request) => {
       temporary: "حافظه موقت",
     };
     const memoryStopWords = new Set(["برای","این","اون","آن","یک","من","تو","ما","شما","است","هست","بود","شود","کرد","کن","چی","چیه","چطور","چگونه","درباره","میشه","میخوام","میخواهم","لطفا","خواهش"]);
-    const memoryQueryTerms = [...new Set((message.toLocaleLowerCase("fa").match(/[\p{L}\p{N}]{3,}/gu) ?? [])
+    const memoryQueryTerms: string[] = [...new Set<string>((message.toLocaleLowerCase("fa").match(/[\\p{L}\\p{N}]{3,}/gu) ?? [])
       .filter((term: string) => !memoryStopWords.has(term)))];
     const combinedMemoryMap = new Map<number, any>();
     for (const row of (memoryRows ?? [])) combinedMemoryMap.set(Number(row.id), row);
@@ -1069,8 +1069,8 @@ ${(assetMemoryText || "رسانهٔ قابل بازیابی ثبت نشده اس
         primaryModel: primaryModelForRequest,
         maxTokens: maxTokensForRequest,
         temperature: isProgrammingTopic ? 0.2 : 0.45,
-        cloudflareAccountId,
-        cloudflareApiToken,
+        cloudflareAccountId: cloudflareAccountId ?? "",
+        cloudflareApiToken: cloudflareApiToken ?? "",
         isCryptoResearch: isCryptoAssetResearchRequest,
       });
       completion = routed.completion;
