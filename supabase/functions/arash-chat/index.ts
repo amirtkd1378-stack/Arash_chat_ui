@@ -462,8 +462,10 @@ Deno.serve(async (req: Request) => {
       temporary: "حافظه موقت",
     };
     const memoryStopWords = new Set(["برای","این","اون","آن","یک","من","تو","ما","شما","است","هست","بود","شود","کرد","کن","چی","چیه","چطور","چگونه","درباره","میشه","میخوام","میخواهم","لطفا","خواهش"]);
-    const memoryQueryTerms = [...new Set((message.toLocaleLowerCase("fa").match(/[\p{L}\p{N}]{3,}/gu) ?? [])
-      .filter((term: string) => !memoryStopWords.has(term)))];
+    const memoryQueryTerms: string[] = Array.from(new Set<string>(
+      (message.toLocaleLowerCase("fa").match(/[\\p{L}\\p{N}]{3,}/gu) ?? [])
+        .filter((term: string) => !memoryStopWords.has(term))
+    ));
     const rankedMemories = (memoryRows ?? []).map((m: any) => {
       const content = String(m.content ?? "").toLocaleLowerCase("fa");
       const tags = (m.tags ?? []).map((tag: string) => String(tag).toLocaleLowerCase("fa"));
@@ -1008,8 +1010,8 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
         primaryModel: primaryModelForRequest,
         maxTokens: maxTokensForRequest,
         temperature: isProgrammingTopic ? 0.2 : 0.45,
-        cloudflareAccountId,
-        cloudflareApiToken,
+        cloudflareAccountId: cloudflareAccountId ?? "",
+        cloudflareApiToken: cloudflareApiToken ?? "",
         isCryptoResearch: isCryptoAssetResearchRequest,
       });
       completion = routed.completion;
