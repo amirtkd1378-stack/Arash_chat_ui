@@ -1090,7 +1090,7 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
     }
     if (Array.isArray(webResearch.searchSuggestions) && webResearch.searchSuggestions.length) {
       answer += "\n\nپیشنهادهای جست‌وجوی گوگل:\n" + webResearch.searchSuggestions
-        .map((query: string) => "- [" + query + "](https://www.google.com/search?q=" + encodeURIComponent(query) + ")")
+        .map((query: unknown) => { const safeQuery = String(query); return "- [" + safeQuery + "](https://www.google.com/search?q=" + encodeURIComponent(safeQuery) + ")"; })
         .join("\n");
     }
 
