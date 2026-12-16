@@ -242,7 +242,7 @@ async function runTextModelWithFallback(args: {
   const deepSeekKey = Deno.env.get("deepseek_api_key") ?? Deno.env.get("DEEPSEEK_API_KEY") ?? "";
   if (deepSeekKey) providers.push({
     name: "deepseek",
-    model: "deepseek-v4-flash",
+    model: "deepseek-flash",
     url: "https://api.deepseek.com/chat/completions",
     key: deepSeekKey,
   });
