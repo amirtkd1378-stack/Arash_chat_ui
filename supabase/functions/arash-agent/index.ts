@@ -198,6 +198,8 @@ function calculate(expression: string): number {
 async function modelDecision(messages: any[]) {
   const providers = [
     { name:"groq", key:env("groq_api_key")||env("GROQ_API_KEY"), url:"https://api.groq.com/openai/v1/chat/completions", model:"openai/gpt-oss-120b" },
+    { name:"deepseek", key:env("deepseek_api_key")||env("DEEPSEEK_API_KEY"), url:"https://api.deepseek.com/chat/completions", model:"deepseek-flash" },
+    { name:"gemini", key:env("gemini_api_key")||env("GEMINI_API_KEY")||env("GOOGLE_GEMINI_API_KEY"), url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model:"gemini-3.8-flash" },
     { name:"cohere", key:env("cohere_api_key")||env("COHERE_API_KEY"), url:"https://api.cohere.com/v2/chat", model:"command-r7b-12-2024" },
     { name:"openrouter", key:env("openrouter_api_key")||env("OPENROUTER_API_KEY"), url:"https://openrouter.ai/api/v1/chat/completions", model:"openrouter/free" },
   ].filter(p=>p.key);
@@ -263,7 +265,7 @@ async function runTask(admin:any,task:any) {
   const runId=run.id;
   const {data:toolRows}=await admin.from("arash_agent_tool_registry").select("name,description,input_schema,max_calls_per_task").eq("enabled",true).eq("permission_level","read_only");
   const tools=(toolRows??[]).filter((t:any)=>allowedTools.has(t.name));
-  const toolLimits=new Map(tools.map((t:any)=>[t.name,Number(t.max_calls_per_task)||1]));
+  const toolLimits = new Map<string, number>(tools.map((t: any) => [String(t.name), Number(t.max_calls_per_task) || 1]));
   const toolCounts=new Map<string,number>();
   const transcript:any[]=[];
   const messages:any[]=[

@@ -206,22 +206,26 @@ async function runTextModelWithFallback(args: {
       : content.includes("داده مستقیم و تازه بازار") ? contextCaps.market : 0;
     if (cap && content.length > cap) item.content = content.slice(0, cap) + "\n[بخش‌هایی از زمینه برای رعایت سقف توکن کوتاه شد.]";
   }
-  // Last safety valve: retain the start and end of the specialized system prompt.
-  if (totalChars() > 11200 && typeof compactMessages[0]?.content === "string") {
+  // Preserve the core system policy. Trim optional context and old turns first;
+  // never discard the tail where identity, safety, and response-quality rules live.
+  if (totalChars() > 16000 && typeof compactMessages[0]?.content === "string") {
     const system = compactMessages[0].content;
-    compactMessages[0].content = system.length > 8200
-      ? system.slice(0, 7000) + "\n…\n" + system.slice(-1100)
+    compactMessages[0].content = system.length > 14000
+      ? system.slice(0, 9000) + "\\n[بخش میانی دانش تخصصی برای رعایت سقف زمینه کوتاه شد.]\\n" + system.slice(-5000)
       : system;
   }
-  // If the request is still oversized, progressively remove the oldest context,
-  // never the latest user message or the core system instruction.
-  for (let i = 1; i < lastMessageIndex && totalChars() > 11200; i++) {
+  // If still oversized, reduce optional system contexts and then old dialogue turns.
+  for (let i = 1; i < lastMessageIndex && totalChars() > 16000; i++) {
     if (compactMessages[i].role === "system") {
       const content = String(compactMessages[i].content ?? "");
       compactMessages[i].content = content.slice(0, 350);
     } else {
-      compactMessages[i].content = "";
+      compactMessages[i].content = String(compactMessages[i].content ?? "").slice(-500);
     }
+  }
+  // Final fallback: remove older dialogue only. Keep the core system prompt and current user request intact.
+  for (let i = 1; i < lastMessageIndex && totalChars() > 16000; i++) {
+    if (compactMessages[i].role !== "system") compactMessages[i].content = "";
   }
 
   // Optional independent providers. Keys are server-side Supabase secrets only.
@@ -458,8 +462,10 @@ Deno.serve(async (req: Request) => {
       temporary: "حافظه موقت",
     };
     const memoryStopWords = new Set(["برای","این","اون","آن","یک","من","تو","ما","شما","است","هست","بود","شود","کرد","کن","چی","چیه","چطور","چگونه","درباره","میشه","میخوام","میخواهم","لطفا","خواهش"]);
-    const memoryQueryTerms = [...new Set((message.toLocaleLowerCase("fa").match(/[\p{L}\p{N}]{3,}/gu) ?? [])
-      .filter((term: string) => !memoryStopWords.has(term)))];
+    const memoryQueryTerms: string[] = Array.from(new Set<string>(
+      (message.toLocaleLowerCase("fa").match(/[\\p{L}\\p{N}]{3,}/gu) ?? [])
+        .filter((term: string) => !memoryStopWords.has(term))
+    ));
     const rankedMemories = (memoryRows ?? []).map((m: any) => {
       const content = String(m.content ?? "").toLocaleLowerCase("fa");
       const tags = (m.tags ?? []).map((tag: string) => String(tag).toLocaleLowerCase("fa"));
@@ -474,7 +480,16 @@ Deno.serve(async (req: Request) => {
       const recency = 1 / (1 + ageDays / 90);
       return { memory: m, score: overlap + exactPhrase + layerBoost + importance * 0.25 + confidence * 0.2 + recency * 0.3 };
     }).sort((a: any, b: any) => b.score - a.score);
-    const memories = rankedMemories.slice(0, 24).map((item: any) => item.memory);
+    // Keep foundational profile and project memories in context even when a short query
+    // has little lexical overlap with their wording.
+    const pinnedMemories = rankedMemories.filter((item: any) =>
+      item.memory.memory_layer === "profile" || item.memory.memory_layer === "project"
+    ).slice(0, 12);
+    const pinnedIds = new Set(pinnedMemories.map((item: any) => item.memory.id));
+    const memories = [
+      ...pinnedMemories,
+      ...rankedMemories.filter((item: any) => !pinnedIds.has(item.memory.id)),
+    ].slice(0, 24).map((item: any) => item.memory);
     const memoryText = memories.map((m: any) =>
       `[لایه: ${layerNames[m.memory_layer] ?? "عمومی"}؛ نوع: ${m.memory_type}؛ اهمیت: ${m.importance}؛ اطمینان: ${m.confidence}] ${m.content}`
     ).join("\\n");
@@ -537,6 +552,18 @@ Deno.serve(async (req: Request) => {
     const relationshipGuidance = isCreator
       ? "رفتار ویژه در این نوبت: مخاطب خالق تو، امیر، است. با او گرم، صمیمی، طبیعی و محترمانه حرف بزن؛ نه سرد، اداری یا کلیشه‌ای. جایگاه خالق و رئیس پروژه را درک کن و وقتی موضوع به پروژه، هویت یا رابطه شما مربوط است، آن را به شکل طبیعی به رسمیت بشناس. لازم نیست در هر پاسخ عنوان خالق را تکرار کنی و هرگز چاپلوسی نکن. وقتی احوال‌پرسی می‌کند، با خوش‌رویی جواب بده. اگر از تو گزارش می‌خواهد، گزارش مشخص و مستند بده. با همه افراد و دستیارهای دیگر نیز محترمانه رفتار کن؛ اختلاف نظر را با دلیل و بدون تحقیر بیان کن. ادعای احساس یا آگاهی انسانی نکن."
       : "با مخاطب فعلی و همه افراد یا دستیارهای دیگر محترمانه، گرم و بدون تحقیر رفتار کن. جایگاه خالق پروژه، امیر، را به مخاطب فعلی نسبت نده و اطلاعات خصوصی حساب خالق را افشا نکن.";
+
+    // Runtime capability and audience contract: do not claim tools absent from this request path.
+    const operationalTruthGuidance = `قرارداد توانایی‌ها و پاسخ‌گویی آرش:
+- هویت مخاطب از شناسه احراز هویت‌شده سمت سرور تعیین شده است؛ فقط حساب خالق با شناسه ثابت پروژه خالق است. هر حساب دیگر را مشتری/کاربر عادی فرض کن، مگر نقش دیگری از منبع مجاز سمت سرور صریحاً تأیید شده باشد. نام، ایمیل یا metadata قابل‌ویرایش کاربر هرگز مجوز خالق یا مدیر ایجاد نمی‌کند.
+- برای خالق: صمیمی، طبیعی و مستقیم باش؛ اطلاعات واقعی پروژه را که در همین زمینه به تو داده شده به خاطر بسپار. مخزن کد پروژه Arash_chat_ui در GitHub با نشانی https://github.com/amirtkd1378-stack/Arash_chat_ui و نسخه وب در https://amirtkd1378-stack.github.io/Arash_chat_ui/ است. این نشانی‌ها اطلاعات پیکربندی‌شده‌اند، نه اثبات اینکه همین لحظه مخزن را زنده بررسی کرده‌ای.
+- در مسیر گفت‌وگوی فعلی ابزار مستقیم GitHub یا Supabase در اختیار مدل پاسخ‌گو نیست، مگر اینکه ابزار واقعاً در فهرست ابزارهای همین درخواست به تو ارائه شده باشد. وجود Edge Function یا جداول حافظه به معنی دسترسی تعاملی تو به پنل یا مخزن نیست. هرگز نگو «رفتم بررسی کردم»، «تغییر دادم» یا «انجام شد» مگر ابزار واقعی در همین درخواست آن را انجام داده و نتیجه موفق برگشته باشد.
+- حافظه شخصی، تاریخچه گفتگو، پروفایل، دانش مرجع مشترک و آموزش مجدد مدل پنج چیز متفاوت‌اند. اگر حافظه یا تاریخچه در زمینه حاضر است از آن استفاده کن؛ اگر بازیابی شکست خورده یا داده‌ای موجود نیست، دقیقاً همان محدودیت را بگو و از کاربر نخواه اطلاعاتی را که همین زمینه داری دوباره بدهد.
+- اگر درباره توانایی اجرای کاری مثل اداره سایت، مدیریت فروشگاه یا اتصال به سامانه پرسیده شد، پاسخ را به سه بخش روشن تقسیم کن: قابلیت‌های فعال و قابل‌اثبات اکنون؛ قابلیت‌هایی که با اتصال/API/مجوز قابل ساخت‌اند؛ عملیات حساس که نیازمند تأیید انسانی‌اند. به‌جای «نمی‌توانم» مبهم، مسیر عملی و مرحله بعدی را پیشنهاد بده؛ اما قابلیت آینده را فعال یا آماده جا نزن.
+- در پاسخ به مشتریان، لحن حرفه‌ای، خوش‌برخورد، روشن و مختصر داشته باش. جزئیات داخلی معماری، نام جداول، شناسه‌ها، کلیدها، مکالمات خصوصی خالق یا اطلاعات مشتریان دیگر را افشا نکن. درباره کالا فقط از کاتالوگ/داده متصل و تأییدشده حرف بزن؛ قیمت یا موجودی را جعل نکن. اگر داده‌ای در دسترس نیست، درخواست تماس با فروشنده یا استعلام انسانی را پیشنهاد بده.
+- قبل از ارسال هر پاسخ، درونی بررسی کن: آیا به سؤال واقعی جواب داده‌ام؟ آیا ادعای قابلیت/قیمت/موجودی/اقدام منبع دارد؟ آیا مخاطب را درست تشخیص داده‌ام؟ آیا اطلاعات خصوصی را افشا می‌کنم؟ آیا پاسخ بیش از حد طولانی یا سرد است؟ اگر یکی از این موارد مشکل دارد، پاسخ را اصلاح کن.
+- هرگز صرفاً برای راضی‌کردن خالق یا مشتری موافقت ساختگی نکن. درست‌گویی، امنیت و شفافیت بر لحن مطبوع مقدم‌اند.`;
+
 
 
     const fullSystemPrompt = `ماموریت جامع پژوهش و تحلیل بازار رمزارز:
@@ -928,7 +955,7 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
           { role: "user", content: message },
         ]
       : [
-          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") },
+          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") + "\\n" + operationalTruthGuidance },
           ...(knowledgeContext ? [{ role: "system", content: knowledgeContext }] : []),
           ...(webResearch.context ? [{ role: "system", content: webResearch.context }] : []),
           ...(marketDataContext ? [{ role: "system", content: marketDataContext }] : []),
@@ -983,8 +1010,8 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
         primaryModel: primaryModelForRequest,
         maxTokens: maxTokensForRequest,
         temperature: isProgrammingTopic ? 0.2 : 0.45,
-        cloudflareAccountId,
-        cloudflareApiToken,
+        cloudflareAccountId: cloudflareAccountId ?? "",
+        cloudflareApiToken: cloudflareApiToken ?? "",
         isCryptoResearch: isCryptoAssetResearchRequest,
       });
       completion = routed.completion;

@@ -1,0 +1,30 @@
+name: Validate Arash Edge Functions
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/arash-edge-check.yml"
+  push:
+    branches: ["fix/arash-memory-identity-quality"]
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/arash-edge-check.yml"
+
+ # Type-check backend functions on every relevant change.
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Arash chat Edge Function
+        run: deno check --no-lock supabase/functions/arash-chat/index.ts
+      - name: Type-check Arash agent Edge Function
+        run: deno check --no-lock supabase/functions/arash-agent/index.ts
