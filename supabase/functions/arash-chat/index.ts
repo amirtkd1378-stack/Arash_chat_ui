@@ -242,6 +242,12 @@ async function runTextModelWithFallback(args: {
   // Text requests use independent providers only. Cloudflare neurons are reserved
   // for the existing image-vision path; never spend them as a text fallback.
   const compactMessages = args.messages.map((item: any) => ({ ...item }));
+  // This endpoint does not expose model-native tools. Prevent legacy prompt/history
+  // instructions from asking a provider to call browser.search or another tool.
+  const firstSystem = compactMessages.find((item: any) => item.role === "system");
+  if (firstSystem && typeof firstSystem.content === "string") {
+    firstSystem.content = firstSystem.content + "\n\nمحدودیت ابزار: در این درخواست هیچ ابزار فراخوانی مستقیمی در اختیار تو نیست. هرگز tool call یا browser.search تولید نکن. اگر نتایج وب در پیام‌های زمینه موجود است از همان‌ها استفاده کن؛ اگر موجود نیست، محدودیت جست‌وجو را صادقانه اعلام کن و پاسخ عادی بده.";
+  }
   const lastMessageIndex = compactMessages.length - 1;
   const getChars = (value: any): number => typeof value === "string" ? value.length : JSON.stringify(value ?? "").length;
   const totalChars = () => compactMessages.reduce((sum: number, item: any) => sum + getChars(item.content), 0);
@@ -288,25 +294,45 @@ async function runTextModelWithFallback(args: {
   }
 
   // Optional independent providers. Keys are server-side Supabase secrets only.
+  // Log presence only; never expose or log secret values.
+  const configuredProviders: string[] = [];
   const groqKey = Deno.env.get("groq_api_key") ?? Deno.env.get("GROQ_API_KEY") ?? "";
-  if (groqKey) providers.push({
+  if (groqKey) { configuredProviders.push("groq"); providers.push({
     name: "groq",
     model: "openai/gpt-oss-120b",
     url: "https://api.groq.com/openai/v1/chat/completions",
     key: groqKey,
-  });
+  }); }
+
+  // DeepSeek and Gemini use OpenAI-compatible chat-completions payloads.
+  // They are optional: absent secrets simply remove that provider from the failover chain.
+  const deepSeekKey = Deno.env.get("deepseek_api_key") ?? Deno.env.get("DEEPSEEK_API_KEY") ?? "";
+  if (deepSeekKey) { configuredProviders.push("deepseek"); providers.push({
+    name: "deepseek",
+    model: "deepseek-flash",
+    url: "https://api.deepseek.com/chat/completions",
+    key: deepSeekKey,
+  }); }
+
+  const geminiKey = Deno.env.get("gemini_api_key") ?? Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_GEMINI_API_KEY") ?? "";
+  if (geminiKey) { configuredProviders.push("gemini"); providers.push({
+    name: "gemini",
+    model: "gemini-3.8-flash",
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    key: geminiKey,
+  }); }
 
   const cohereKey = Deno.env.get("cohere_api_key") ?? Deno.env.get("COHERE_API_KEY") ?? "";
-  if (cohereKey) providers.push({
+  if (cohereKey) { configuredProviders.push("cohere"); providers.push({
     name: "cohere",
     model: "command-r7b-12-2024",
     url: "https://api.cohere.com/v2/chat",
     key: cohereKey,
     format: "cohere",
-  });
+  }); }
 
   const openRouterKey = Deno.env.get("openrouter_api_key") ?? Deno.env.get("OPENROUTER_API_KEY") ?? "";
-  if (openRouterKey) providers.push({
+  if (openRouterKey) { configuredProviders.push("openrouter"); providers.push({
     name: "openrouter",
     model: "openrouter/free",
     url: "https://openrouter.ai/api/v1/chat/completions",
@@ -315,7 +341,9 @@ async function runTextModelWithFallback(args: {
       "HTTP-Referer": "https://amirtkd1378-stack.github.io/Arash_chat_ui/",
       "X-Title": "Arash AI",
     },
-  });
+  }); }
+
+  console.info("Arash text providers configured", configuredProviders.join(","));
 
   for (const provider of providers) {
     try {
