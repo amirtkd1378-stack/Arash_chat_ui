@@ -43,6 +43,48 @@ async function webSearch(query: string) {
   const add=(title:string,url:string,snippet:string)=>{
     if(title&&safeSearchUrl(url)&&!results.some(r=>r.url===url))results.push({title:title.slice(0,220),url,snippet:snippet.slice(0,900)});
   };
+  // Official Google Search grounding through Gemini; uses the existing Gemini API key.
+  const geminiSearchKey=env("gemini_api_key")||env("GEMINI_API_KEY")||env("GOOGLE_GEMINI_API_KEY");
+  if(geminiSearchKey){
+    try{
+      const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":geminiSearchKey},
+        body:JSON.stringify({
+          model:"gemini-3.8-flash",
+          input:"Use Google Search to research this query. Return a concise evidence-based memo, distinguish verified facts from uncertainty, and cite authoritative sources: "+query.slice(0,400),
+          tools:[{type:"google_search"}]
+        }),
+        signal:AbortSignal.timeout(45000)
+      });
+      if(response.ok){
+        const interaction=await response.json();
+        const steps=Array.isArray(interaction?.steps)?interaction.steps:[];
+        const textParts=steps.filter((step:any)=>step?.type==="model_output")
+          .flatMap((step:any)=>Array.isArray(step.content)?step.content:[])
+          .filter((part:any)=>part?.type==="text"&&typeof part.text==="string");
+        const summary=textParts.map((part:any)=>part.text).join("\n").trim();
+        const suggestions=[...new Set(steps.filter((step:any)=>step?.type==="google_search_call")
+          .flatMap((step:any)=>Array.isArray(step?.arguments?.queries)?step.arguments.queries:[])
+          .filter((value:unknown)=>typeof value==="string"&&value.trim())
+          .map((value:string)=>value.trim().slice(0,180)))].slice(0,5);
+        for(const part of textParts){
+          for(const citation of Array.isArray(part?.annotations)?part.annotations:[]){
+            if(citation?.type==="url_citation"&&typeof citation.url==="string"){
+              add(String(citation.title??new URL(citation.url).hostname),citation.url,summary.slice(0,900));
+            }
+          }
+        }
+        if(summary&&results.length){
+          const sourcesText=summary+"\n\nمنابع Google Search:\n"+results.map((item,index)=>"["+String(index+1)+"] "+item.title+" — "+item.url).join("\n")+
+            (suggestions.length?"\n\nپیشنهادهای جست‌وجوی گوگل: "+suggestions.join("؛ "):"");
+          return {query,results,sources_text:sourcesText,retrieved_at:new Date().toISOString(),search_provider:"google_search_grounding",search_status:"results_found",search_suggestions:suggestions};
+        }
+      }else{
+        console.warn("Google Search grounding unavailable",response.status,(await response.text()).slice(0,300));
+      }
+    }catch(error){console.warn("Google Search grounding failed",error instanceof Error?error.message:"failed");}
+  }
   // Preferred search path: Groq's built-in Browser Search, already covered by the configured Groq API key.
   const groqKey=env("groq_api_key")||env("GROQ_API_KEY");
   if(groqKey){
