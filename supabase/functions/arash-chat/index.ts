@@ -144,7 +144,7 @@ async function searchAndReadWeb(query: string) {
       } catch { return null; }
     }));
     const successfulSearches = searchResponses.filter((response): response is Response => Boolean(response?.ok));
-    if (!successfulSearches.length) return { sources: [], context: "", attempted: true };
+    if (!successfulSearches.length) return { sources: [], context: "", attempted: true, searchSuggestions: [] as string[] };
     const searchHtmls = await Promise.all(successfulSearches.map(async (response) =>
       (await response.text()).slice(0, 900000)
     ));
@@ -178,7 +178,7 @@ async function searchAndReadWeb(query: string) {
     }
   } catch (error) {
     console.error("Web search failed", error instanceof Error ? error.message : "unknown");
-    return { sources: [], context: "", attempted: true };
+    return { sources: [], context: "", attempted: true, searchSuggestions: [] as string[] };
   }
 
   const pages = await Promise.all(resultRows.slice(0, 8).map(async (row) => {
@@ -210,7 +210,7 @@ async function searchAndReadWeb(query: string) {
       sources.map((s, i) => "[" + (i + 1) + "] " + s.title + "\nURL: " + s.url + "\nزمان بازیابی: " + s.retrieved_at +
         "\nخلاصه نتیجه: " + s.snippet + "\nمتن استخراج‌شده: " + s.content).join("\n\n")
     : "جست‌وجوی وب برای این درخواست تلاش شد، اما نتیجه قابل‌استفاده‌ای دریافت نشد. وانمود نکن که منابع را خوانده‌ای؛ این محدودیت را شفاف بگو.";
-  return { sources, context, attempted: true };
+  return { sources, context, attempted: true, searchSuggestions: [] as string[] };
 }
 
 function needsWebResearch(message: string): boolean {
@@ -886,7 +886,7 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
           : message);
     const webResearch = shouldSearchWeb
       ? await searchAndReadWeb(researchQuery)
-      : { sources: [], context: "", attempted: false };
+      : { sources: [], context: "", attempted: false, searchSuggestions: [] as string[] };
     const resolveSpotSymbol = (text: string): string | null => {
       const t = text.toLowerCase();
       const names: Array<[RegExp,string]> = [
