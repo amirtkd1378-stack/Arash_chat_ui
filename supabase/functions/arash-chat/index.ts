@@ -237,6 +237,24 @@ async function runTextModelWithFallback(args: {
     key: groqKey,
   });
 
+  // DeepSeek and Gemini use OpenAI-compatible chat-completions payloads.
+  // They are optional: absent secrets simply remove that provider from the failover chain.
+  const deepSeekKey = Deno.env.get("deepseek_api_key") ?? Deno.env.get("DEEPSEEK_API_KEY") ?? "";
+  if (deepSeekKey) providers.push({
+    name: "deepseek",
+    model: "deepseek-flash",
+    url: "https://api.deepseek.com/chat/completions",
+    key: deepSeekKey,
+  });
+
+  const geminiKey = Deno.env.get("gemini_api_key") ?? Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_GEMINI_API_KEY") ?? "";
+  if (geminiKey) providers.push({
+    name: "gemini",
+    model: "gemini-3.8-flash",
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    key: geminiKey,
+  });
+
   const cohereKey = Deno.env.get("cohere_api_key") ?? Deno.env.get("COHERE_API_KEY") ?? "";
   if (cohereKey) providers.push({
     name: "cohere",
