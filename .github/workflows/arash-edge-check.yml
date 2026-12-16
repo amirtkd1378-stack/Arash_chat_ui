@@ -7,7 +7,7 @@ on:
       - "supabase/functions/**"
       - ".github/workflows/arash-edge-check.yml"
   push:
-    branches: ["fix/arash-memory-identity-quality"]
+    branches: ["fix/arash-memory-identity-quality", "feat/arash-google-search-grounding-v2"]
     paths:
       - "supabase/functions/**"
       - ".github/workflows/arash-edge-check.yml"
