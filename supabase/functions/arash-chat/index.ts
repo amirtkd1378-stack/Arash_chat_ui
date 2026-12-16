@@ -246,7 +246,7 @@ async function runTextModelWithFallback(args: {
   // instructions from asking a provider to call browser.search or another tool.
   const firstSystem = compactMessages.find((item: any) => item.role === "system");
   if (firstSystem && typeof firstSystem.content === "string") {
-    firstSystem.content = firstSystem.content + "\\n\\nمحدودیت ابزار: در این درخواست هیچ ابزار فراخوانی مستقیمی در اختیار تو نیست. هرگز tool call یا browser.search تولید نکن. اگر نتایج وب در پیام‌های زمینه موجود است از همان‌ها استفاده کن؛ اگر موجود نیست، محدودیت جست‌وجو را صادقانه اعلام کن و پاسخ عادی بده.";
+    firstSystem.content = firstSystem.content + "\n\nمحدودیت ابزار: در این درخواست هیچ ابزار فراخوانی مستقیمی در اختیار تو نیست. هرگز tool call یا browser.search تولید نکن. اگر نتایج وب در پیام‌های زمینه موجود است از همان‌ها استفاده کن؛ اگر موجود نیست، محدودیت جست‌وجو را صادقانه اعلام کن و پاسخ عادی بده.";
   }
   const lastMessageIndex = compactMessages.length - 1;
   const getChars = (value: any): number => typeof value === "string" ? value.length : JSON.stringify(value ?? "").length;
