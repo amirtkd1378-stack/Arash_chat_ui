@@ -263,7 +263,7 @@ async function runTask(admin:any,task:any) {
   const runId=run.id;
   const {data:toolRows}=await admin.from("arash_agent_tool_registry").select("name,description,input_schema,max_calls_per_task").eq("enabled",true).eq("permission_level","read_only");
   const tools=(toolRows??[]).filter((t:any)=>allowedTools.has(t.name));
-  const toolLimits=new Map(tools.map((t:any)=>[t.name,Number(t.max_calls_per_task)||1]));
+  const toolLimits = new Map<string, number>(tools.map((t: any) => [String(t.name), Number(t.max_calls_per_task) || 1]));
   const toolCounts=new Map<string,number>();
   const transcript:any[]=[];
   const messages:any[]=[
