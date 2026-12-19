@@ -1,0 +1,37 @@
+name: Arash metaverse lobby validation
+
+on:
+  push:
+    branches: ["feature/arash-metaverse-lobby"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-lobby:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate metaverse JavaScript syntax
+        run: node --check metaverse.js
+      - name: Validate lobby entry and assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("metaverse.html").read_text(encoding="utf-8")
+          app = Path("index.html").read_text(encoding="utf-8")
+          for item in ("metaverse.css", "metaverse.js"):
+              assert Path(item).is_file(), f"Missing {item}"
+          assert 'id="world"' in html
+          assert 'id="modeButton"' in html
+          assert 'id="playerPad"' in html
+          assert 'id="companionPad"' in html
+          assert 'id="metaverseEntry"' in app
+          assert "./metaverse.html" in app
+          print("Metaverse lobby assets and entry point validated.")
+          PY
