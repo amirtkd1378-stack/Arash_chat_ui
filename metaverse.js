@@ -58,6 +58,11 @@ arash.position.set(1.7,0,3.1);
 
 // Player is represented by the first-person camera; no body is rendered.
 const player={x:0,z:7,yaw:0};
+let lookPitch=0,dragging=false,lastPointerX=0,lastPointerY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastPointerX=e.clientX;lastPointerY=e.clientY;canvas.setPointerCapture?.(e.pointerId);});
+canvas.addEventListener('pointerup',()=>{dragging=false;});
+canvas.addEventListener('pointercancel',()=>{dragging=false;});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;player.yaw-=dx*.004;lookPitch=THREE.MathUtils.clamp(lookPitch-dy*.003,-.65,.65);});
 const keys=new Set();
 const playerHeld=new Set(),companionHeld=new Set();
 let mode='auto',wander=false;
@@ -83,7 +88,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const pMove=moveVector(keys,true);const padMove=moveVector(playerHeld);pMove.add(padMove);if(pMove.length()>1)pMove.normalize();
  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
  player.x+=(right.x*pMove.x+forward.x*pMove.y)*dt*4.3;player.z+=(right.z*pMove.x+forward.z*pMove.y)*dt*4.3;clampWorld(player);
- camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;
+ camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=lookPitch;
  const desired=new THREE.Vector3(player.x+Math.cos(player.yaw)*1.55,0,player.z+Math.sin(player.yaw)*1.55);
  if(mode==='manual'){const m=moveVector(companionHeld);const fwd=new THREE.Vector3(-Math.sin(arash.rotation.y),0,-Math.cos(arash.rotation.y));const rgt=new THREE.Vector3(Math.cos(arash.rotation.y),0,-Math.sin(arash.rotation.y));arash.position.x+=(rgt.x*m.x+fwd.x*m.y)*dt*3.2;arash.position.z+=(rgt.z*m.x+fwd.z*m.y)*dt*3.2;clampWorld(arash.position);if(m.lengthSq()>.01)arash.rotation.y=Math.atan2(-m.x,-m.y);}
  else if(wander){const t=elapsed*.22;const target=new THREE.Vector3(Math.cos(t)*5,0,Math.sin(t)*5-1);const delta=target.clone().sub(arash.position);if(delta.length()>.25){delta.normalize();arash.position.addScaledVector(delta,dt*1.45);arash.rotation.y=Math.atan2(-delta.x,-delta.z);}else if(elapsed%28>23)wander=false;}
