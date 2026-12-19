@@ -47,10 +47,62 @@
   </section>
   <footer class="world-footer">
     <span>حرکت با کلیدهای WASD یا جهت‌نما · موبایل: دکمه‌های حرکت</span>
-    <span id="worldNotice">این نسخه، نمونه سه‌بعدی داخل مرورگر است؛ اتصال ابری و جهان‌های بیرونی هنوز فعال نشده‌اند.</span>
+    <span id="worldNotice">در حال آماده‌سازی محیط…</span>
   </footer>
   <div class="crosshair" aria-hidden="true"></div>
 </main>
-<script type="module" src="./metaverse.js"></script>
+<script type="module">
+import('./metaverse.js').catch((error) => {
+  console.warn('3D engine unavailable; starting lightweight lobby fallback.', error);
+  const canvas=document.getElementById('world');
+  const ctx=canvas.getContext('2d');
+  const notice=document.getElementById('worldNotice');
+  const status=document.getElementById('companionStatus');
+  const desc=document.getElementById('modeDescription');
+  const modeButton=document.getElementById('modeButton');
+  const controls=document.getElementById('companionControls');
+  if(!ctx){notice.textContent='مرورگر این دستگاه امکان نمایش گرافیک را ندارد.';return;}
+  notice.textContent='حالت سازگار فعال است؛ موتور سه‌بعدی این دستگاه در دسترس نبود.';
+  let mode='auto',wander=false,px=0,pz=0,yaw=0,ax=1.5,az=2.8;
+  const keys=new Set(),playerHeld=new Set(),arashHeld=new Set();
+  const resize=()=>{const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);};
+  addEventListener('resize',resize);resize();
+  function pad(id,set){document.querySelectorAll('#'+id+' button').forEach(b=>{const k=b.dataset.move;const down=e=>{e.preventDefault();set.add(k)},up=e=>{e.preventDefault();set.delete(k)};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up));});}
+  pad('playerPad',playerHeld);pad('companionPad',arashHeld);
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault();}});
+  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  addEventListener('blur',()=>{keys.clear();playerHeld.clear();arashHeld.clear();});
+  let drag=false,lastX=0;canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
+  function setMode(){modeButton.textContent=mode==='auto'?'حالت آرش: مستقل':'حالت آرش: کنترل دستی';controls.style.opacity=mode==='auto'?'.42':'1';status.textContent=mode==='auto'?'آرش در حالت مستقل است':'کنترل مستقیم آرش فعال است';desc.textContent=mode==='auto'?'آرش در محدوده لابی حرکت می‌کند.':'حرکت آرش با دکمه‌های کنترل دستی انجام می‌شود.';}
+  modeButton.addEventListener('click',()=>{mode=mode==='auto'?'manual':'auto';wander=false;setMode();});
+  document.getElementById('wanderButton').addEventListener('click',()=>{mode='auto';wander=true;setMode();status.textContent='آرش در حال گشت در لابی است';});
+  document.getElementById('returnButton').addEventListener('click',()=>{mode='auto';wander=false;ax=1.5;az=2.8;setMode();status.textContent='آرش کنار تو برگشت';});
+  const held=(set,k)=>set.has(k);
+  function drawRobot(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor='#4acfff';ctx.shadowBlur=18;ctx.fillStyle='#214d70';ctx.strokeStyle='#d9b66e';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-23,-53,46,57,15);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-68,24,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=10;ctx.fillStyle='#a5edff';ctx.beginPath();ctx.arc(-9,-70,4,0,Math.PI*2);ctx.arc(9,-70,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#d9b66e';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-22,-42);ctx.lineTo(-34,-13);ctx.moveTo(22,-42);ctx.lineTo(34,-13);ctx.stroke();ctx.fillStyle='#d9b66e';ctx.beginPath();ctx.arc(0,-28,6,0,Math.PI*2);ctx.fill();ctx.restore();}
+  function frame(t){const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#07101f');sky.addColorStop(.58,'#142d4a');sky.addColorStop(1,'#07101f');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    // Perspective floor grid
+    const horizon=h*.48;ctx.strokeStyle='rgba(76,174,220,.23)';ctx.lineWidth=1;
+    for(let i=-12;i<=12;i++){ctx.beginPath();ctx.moveTo(w/2+i*34,horizon);ctx.lineTo(w/2+i*115,h);ctx.stroke();}
+    for(let j=0;j<13;j++){const y=horizon+(j*j+10)*((h-horizon)/170);if(y<h){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}}
+    // Home platform
+    ctx.save();ctx.translate(w*.5,h*.68);ctx.scale(1,.34);ctx.fillStyle='#122d49';ctx.strokeStyle='#55c8ed';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,Math.min(w*.31,230),0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='#d8b66e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,Math.min(w*.27,198),0,Math.PI*2);ctx.stroke();ctx.restore();
+    // Portal
+    const portalX=w*.5-Math.sin(yaw)*w*.12,portalY=h*.37;ctx.save();ctx.translate(portalX,portalY);ctx.scale(1,1.35);ctx.shadowColor='#5bd6ff';ctx.shadowBlur=28;ctx.strokeStyle='#77dfff';ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(0,0,Math.min(w*.12,90),Math.min(h*.18,115),0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='rgba(42,123,180,.2)';ctx.beginPath();ctx.ellipse(0,0,Math.min(w*.115,85),Math.min(h*.175,110),0,0,Math.PI*2);ctx.fill();ctx.restore();
+    // Star field
+    for(let i=0;i<38;i++){const x=(i*173)%w,y=(i*79)%(h*.42);ctx.fillStyle=i%4===0?'#f2d18a':'rgba(174,225,255,.7)';ctx.fillRect(x,y,2,2);}
+    const robotX=w*.5+(ax-px)*22,robotY=h*.67+(az-pz)*12;drawRobot(robotX,robotY,Math.max(.65,Math.min(1.2,1-(az-pz)*.018)));
+    // HUD glow
+    ctx.fillStyle='rgba(119,220,255,.75)';ctx.beginPath();ctx.arc(w/2,h/2,3,0,Math.PI*2);ctx.fill();
+    requestAnimationFrame(frame);
+  }
+  let last=0;function move(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let f=0,s=0;if(held(keys,'w')||held(keys,'arrowup')||held(playerHeld,'forward'))f++;if(held(keys,'s')||held(keys,'arrowdown')||held(playerHeld,'back'))f--;if(held(keys,'a')||held(keys,'arrowleft')||held(playerHeld,'left'))s--;if(held(keys,'d')||held(keys,'arrowright')||held(playerHeld,'right'))s++;px=Math.max(-8,Math.min(8,px+s*dt*3));pz=Math.max(-8,Math.min(8,pz-f*dt*3));
+    if(mode==='manual'){if(held(arashHeld,'forward'))az-=dt*2;if(held(arashHeld,'back'))az+=dt*2;if(held(arashHeld,'left'))ax-=dt*2;if(held(arashHeld,'right'))ax+=dt*2;}
+    else if(wander){ax=Math.sin(t*.00035)*4;az=Math.cos(t*.00035)*4;}
+    else{ax+=(px+1.5-ax)*Math.min(1,dt*2);az+=(pz+2.8-az)*Math.min(1,dt*2);}
+    moveVectorClamp();requestAnimationFrame(move);}
+  function moveVectorClamp(){ax=Math.max(-8,Math.min(8,ax));az=Math.max(-8,Math.min(8,az));}
+  setMode();requestAnimationFrame(frame);requestAnimationFrame(move);
+});
+</script>
 </body>
 </html>
