@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101f">
+<title>لابی آرش | جهان مجازی</title>
+<link rel="stylesheet" href="./metaverse.css">
+</head>
+<body>
+<main class="world-shell">
+  <canvas id="world" aria-label="محیط سه بعدی لابی آرش"></canvas>
+  <header class="world-topbar">
+    <a class="back-link" href="./index.html" aria-label="بازگشت به گفت‌وگو">← گفت‌وگو</a>
+    <div class="world-heading"><strong>خانه آرش</strong><span>لابی اختصاصی · نسخه آزمایشی</span></div>
+    <div class="connection"><i id="connectionDot"></i><span id="connectionText">محیط محلی آماده است</span></div>
+  </header>
+  <section class="mission-card">
+    <span class="eyebrow">وضعیت همراه</span>
+    <strong id="companionStatus">آرش در لابی کنار توست</strong>
+    <span id="modeDescription">حالت همراهی فعال است؛ آرش نزدیک تو حرکت می‌کند.</span>
+  </section>
+  <section class="world-actions" aria-label="فرمان‌های آرش">
+    <button id="modeButton" class="action primary">حالت آرش: مستقل</button>
+    <button id="wanderButton" class="action">گشت در لابی</button>
+    <button id="returnButton" class="action">بازگشت آرش کنار من</button>
+  </section>
+  <section class="controls">
+    <div class="control-group">
+      <span class="control-title">حرکت من · دید اول‌شخص</span>
+      <div class="dpad" id="playerPad">
+        <button data-move="forward" aria-label="جلو">▲</button>
+        <button data-move="left" aria-label="چپ">◀</button>
+        <button data-move="back" aria-label="عقب">▼</button>
+        <button data-move="right" aria-label="راست">▶</button>
+      </div>
+    </div>
+    <div class="control-group companion-controls" id="companionControls">
+      <span class="control-title">کنترل دستی آرش</span>
+      <div class="dpad" id="companionPad">
+        <button data-move="forward" aria-label="آرش جلو">▲</button>
+        <button data-move="left" aria-label="آرش چپ">◀</button>
+        <button data-move="back" aria-label="آرش عقب">▼</button>
+        <button data-move="right" aria-label="آرش راست">▶</button>
+      </div>
+    </div>
+  </section>
+  <footer class="world-footer">
+    <span>حرکت با کلیدهای WASD یا جهت‌نما · موبایل: دکمه‌های حرکت</span>
+    <span id="worldNotice">این نسخه، نمونه سه‌بعدی داخل مرورگر است؛ اتصال ابری و جهان‌های بیرونی هنوز فعال نشده‌اند.</span>
+  </footer>
+  <div class="crosshair" aria-hidden="true"></div>
+</main>
+<script type="module" src="./metaverse.js"></script>
+</body>
+</html>
