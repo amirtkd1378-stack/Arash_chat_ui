@@ -38,6 +38,7 @@ button,input,textarea,select{font:inherit}
 .small{color:#b2c2d8}
 .topbar{height:66px;flex:0 0 66px;border-bottom:1px solid #292e37;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;background:#0e1016}
 .top-title{font-size:15px;color:#e4e6eb;font-weight:700}
+.metaverse-entry{border:1px solid rgba(117,167,255,.55);border-radius:10px;padding:9px 13px;background:linear-gradient(135deg,rgba(32,73,111,.9),rgba(19,37,67,.9));color:#dff6ff;font-weight:700;font-size:12px;cursor:pointer}
 .top-actions{display:flex;align-items:center;gap:8px;min-width:0}
 #signed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#b7bdc8;font-size:12px}
 #signed button{width:auto;margin:0;padding:8px 11px;border-radius:9px;background:#252a34;color:#e8eaf0;border:1px solid #414753;cursor:pointer}
@@ -222,6 +223,7 @@ body{background:var(--bg)}
  <section class="workspace">
   <header class="topbar">
    <div class="top-title"><button id="menuToggle" type="button" aria-label="باز کردن منو">☰</button><span>گفت‌وگو با آرش</span></div>
+   <button id="metaverseEntry" class="metaverse-entry" type="button">🌐 ورود به جهان متاورس</button>
    <div class="top-actions">
     <div id="status" role="status">در حال آماده‌سازی آرش...</div>
     <button id="installApp" type="button" hidden>نصب آرش</button>
@@ -364,6 +366,7 @@ async function clearNativeServiceWorker(){
 }
 if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker:',error)));}
 const $=id=>document.getElementById(id);
+$('metaverseEntry').addEventListener('click',()=>{window.location.href='./metaverse.html';});
 let updateRequired=false;
 function compareVersions(a,b){
  const aa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),bb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);
