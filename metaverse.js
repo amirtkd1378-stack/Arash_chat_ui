@@ -54,10 +54,10 @@ part(arash,new THREE.CylinderGeometry(.11,.14,.5,10),cyan,-.22,.2,0);
 part(arash,new THREE.CylinderGeometry(.11,.14,.5,10),cyan,.22,.2,0);
 const chest=part(arash,new THREE.SphereGeometry(.16,16,12),eyeMat,0,1.3,.46);
 const arashShadow=new THREE.Mesh(new THREE.CircleGeometry(.65,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3}));arashShadow.rotation.x=-Math.PI/2;arashShadow.position.y=.025;arash.add(arashShadow);
-arash.position.set(1.7,0,3.1);
+arash.position.set(1.35,0,1.3);
 
 // Player is represented by the first-person camera; no body is rendered.
-const player={x:0,z:7,yaw:0};
+const player={x:0,z:3.5,yaw:0};
 let lookPitch=0,dragging=false,lastPointerX=0,lastPointerY=0;
 canvas.addEventListener('pointerdown',e=>{dragging=true;lastPointerX=e.clientX;lastPointerY=e.clientY;canvas.setPointerCapture?.(e.pointerId);});
 canvas.addEventListener('pointerup',()=>{dragging=false;});
@@ -73,7 +73,7 @@ const companionControls=document.querySelector('#companionControls');
 function updateMode(){modeButton.textContent=mode==='auto'?'حالت آرش: مستقل':'حالت آرش: کنترل دستی';companionControls.style.opacity=mode==='auto'?'.42':'1';descEl.textContent=mode==='auto'?'آرش می‌تواند در لابی حرکت و گشت کند؛ مأموریت‌های بیرونی هنوز متصل نیستند.':'حرکت آرش با دکمه‌های کنترل دستی انجام می‌شود.';statusEl.textContent=mode==='auto'?'آرش در حالت مستقل است':'کنترل مستقیم آرش فعال است';}
 modeButton.addEventListener('click',()=>{mode=mode==='auto'?'manual':'auto';wander=false;updateMode();});
 document.querySelector('#wanderButton').addEventListener('click',()=>{mode='auto';wander=true;updateMode();statusEl.textContent='آرش در حال گشت در لابی است';});
-document.querySelector('#returnButton').addEventListener('click',()=>{mode='auto';wander=false;updateMode();statusEl.textContent='آرش در حال بازگشت کنار توست';});
+document.querySelector('#returnButton').addEventListener('click',()=>{mode='auto';wander=false;arash.position.set(player.x+Math.cos(player.yaw)*1.35-Math.sin(player.yaw)*2.2,0,player.z+Math.sin(player.yaw)*1.35+Math.cos(player.yaw)*2.2);updateMode();statusEl.textContent='آرش کنار تو برگشت';});
 function bindPad(id,set){const root=document.getElementById(id);root.querySelectorAll('button').forEach(btn=>{const key=btn.dataset.move;const down=e=>{e.preventDefault();set.add(key);};const up=e=>{e.preventDefault();set.delete(key);};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up));});}
 bindPad('playerPad',playerHeld);bindPad('companionPad',companionHeld);
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);}});
@@ -89,10 +89,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
  player.x+=(right.x*pMove.x+forward.x*pMove.y)*dt*4.3;player.z+=(right.z*pMove.x+forward.z*pMove.y)*dt*4.3;clampWorld(player);
  camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=lookPitch;
- const desired=new THREE.Vector3(player.x+Math.cos(player.yaw)*1.55,0,player.z+Math.sin(player.yaw)*1.55);
+ const desired=new THREE.Vector3(player.x+right.x*1.35+forward.x*2.2,0,player.z+right.z*1.35+forward.z*2.2);
  if(mode==='manual'){const m=moveVector(companionHeld);const fwd=new THREE.Vector3(-Math.sin(arash.rotation.y),0,-Math.cos(arash.rotation.y));const rgt=new THREE.Vector3(Math.cos(arash.rotation.y),0,-Math.sin(arash.rotation.y));arash.position.x+=(rgt.x*m.x+fwd.x*m.y)*dt*3.2;arash.position.z+=(rgt.z*m.x+fwd.z*m.y)*dt*3.2;clampWorld(arash.position);if(m.lengthSq()>.01)arash.rotation.y=Math.atan2(-m.x,-m.y);}
  else if(wander){const t=elapsed*.22;const target=new THREE.Vector3(Math.cos(t)*5,0,Math.sin(t)*5-1);const delta=target.clone().sub(arash.position);if(delta.length()>.25){delta.normalize();arash.position.addScaledVector(delta,dt*1.45);arash.rotation.y=Math.atan2(-delta.x,-delta.z);}else if(elapsed%28>23)wander=false;}
- else{const delta=desired.clone().sub(arash.position);if(delta.length()>.85){delta.normalize();arash.position.addScaledVector(delta,dt*3.1);arash.rotation.y=Math.atan2(-delta.x,-delta.z);}else if(delta.lengthSq()>.01){arash.rotation.y+=(Math.atan2(-delta.x,-delta.z)-arash.rotation.y)*dt*2;}}
+ else{const delta=desired.clone().sub(arash.position);if(delta.length()>.55){delta.normalize();arash.position.addScaledVector(delta,dt*3.1);arash.rotation.y=Math.atan2(-delta.x,-delta.z);}else if(delta.lengthSq()>.01){arash.rotation.y+=(Math.atan2(-delta.x,-delta.z)-arash.rotation.y)*dt*2;}}
  arash.position.y=Math.sin(elapsed*2.5)*.045;arash.children[4].rotation.z=Math.sin(elapsed*3)*.08;chest.material.emissiveIntensity=1.5+Math.sin(elapsed*2)*.5;
  portalRing.rotation.z=Math.sin(elapsed*.35)*.035;portalInner.material.opacity=.48+Math.sin(elapsed*1.4)*.1;
  renderer.render(scene,camera);
