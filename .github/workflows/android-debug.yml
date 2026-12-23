@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/arash-android-app
+      - fix/arash-android-live-chat
     paths:
       - "android/**"
       - ".github/workflows/android-debug.yml"
