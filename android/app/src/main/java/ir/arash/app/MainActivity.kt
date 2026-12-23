@@ -204,7 +204,7 @@ private fun ArashApp(api: ArashApi) {
                     StatusLine("رابط اپلیکیشن", "فعال")
                     StatusLine("اتصال به هسته ابری", if (connectionState.startsWith("اتصال امن")) "متصل" else "در حال بررسی")
                     StatusLine("حافظه و مأموریت‌ها", "از طریق هسته آرش")
-                    Text(connectionState, color = if (connectionState.startsWith("اتصال امن")) Color(0xFF52E6A0) else Gold,
+                    Text(connectionState, color = if ((connectionState.startsWith("اتصال امن") || connectionState.startsWith("پاسخ از هسته"))) Color(0xFF52E6A0) else Gold,
                         fontSize = 10.sp, lineHeight = 16.sp)
                 }
             }
