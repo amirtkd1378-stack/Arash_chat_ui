@@ -104,7 +104,7 @@ async function searchAndReadWeb(query: string) {
             const type = response.headers.get("content-type") ?? "";
             if (!type.includes("text/html") && !type.includes("text/plain")) return { ...row, content: "" };
             const page = (await response.text()).slice(0, 500000);
-            const titleMatch = page.match(/<title[^>]*>([\s\S]*?)<\\/title>/i);
+            const titleMatch = page.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
             const title = titleMatch ? cleanHtml(titleMatch[1]).slice(0, 220) : row.title;
             return { ...row, title, content: cleanHtml(page).slice(0, 2800) };
           } catch {
