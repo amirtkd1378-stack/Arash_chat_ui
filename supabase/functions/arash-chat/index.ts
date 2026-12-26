@@ -286,7 +286,9 @@ async function searchAndReadWeb(query: string) {
 }
 
 function needsWebResearch(message: string): boolean {
-  return /(تحقیق|پژوهش|بررسی|تحلیل|مقایسه|راستی.?آزمایی|صحت.?سنجی|منابع|رفرنس|استناد|برو تو اینترنت|جست.?وجو|سرچ|گوگل|اطلاعات روز|اطلاعات جدید|آخرین|جدیدترین|امروز|قیمت روز|خبر|اخبار|اطلاعیه|چه خبر|پیگیری خبر|دنبال کردن خبر|ایردراپ.?های? جدید|کمپین.?های? جدید|پروژه.?های? جدید|فاندامنتال|فاندمنتال|بنیادی|توکنومیکس|ارزش بازار|عرضه در گردش|آزادسازی توکن|unlock|tokenomics|airdrop news|crypto news|fact.?check|research|latest|compare|sources|verify)/iu.test(message);
+  // Treat explicit browsing requests as search intent, including natural Persian phrasing.
+  // Keep the broader research terms for requests that imply fresh or externally verified facts.
+  return /(برو\s*(?:تو\s*)?(?:اینترنت|وب)|(?:داخل|توی)\s*(?:وب|اینترنت)\s*(?:بگرد|جست.?وجو|سرچ)|(?:در|تو|توی)\s*(?:وب|اینترنت)\s*بگرد|اینترنت\s*(?:را|رو)?\s*(?:بگرد|جست.?وجو|سرچ)|وب.?گردی|از\s*گوگل\s*(?:پیدا|جست.?وجو|سرچ)|گوگل\s*(?:را|رو)?\s*(?:بگرد|جست.?وجو|سرچ)|جست.?وجو\s*کن|سرچ\s*کن|بگرد\s*(?:و|برام)|تحقیق|پژوهش|بررسی|تحلیل|مقایسه|راستی.?آزمایی|صحت.?سنجی|منابع|رفرنس|استناد|اطلاعات روز|اطلاعات جدید|آخرین|جدیدترین|امروز|قیمت روز|خبر|اخبار|اطلاعیه|چه خبر|پیگیری خبر|دنبال کردن خبر|ایردراپ.?های? جدید|کمپین.?های? جدید|پروژه.?های? جدید|فاندامنتال|فاندمنتال|بنیادی|توکنومیکس|ارزش بازار|عرضه در گردش|آزادسازی توکن|unlock|tokenomics|airdrop news|crypto news|fact.?check|research|latest|compare|sources|verify)/iu.test(message);
 }
 
 
