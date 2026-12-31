@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { LOADER_ASSISTANT_GUIDANCE } from "./loader-assistant.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -931,6 +932,8 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
     const isScienceEngineeringTopic = /(علم|علمی|فیزیک|شیمی|ریاضی|مکانیک|برق|الکترونیک|هیدرولیک|مهندسی|سیلندر|پمپ|مدار|انرژی|نیرو|فشار|دبی)/iu.test(message) || isAutomotiveTopic;
     const isPsychologyTopic = /(روان.?شناسی|روان.?شناختی|شخصیت|شخصیت.?شناسی|تیپ شخصیتی|پنج عامل|big.?five|mbti|انیاگرام|فروید|یونگ|آدلر|راجرز|مزلو|بک|الیس|بندورا|طرحواره|طرحواره.?درمانی|روان.?پویشی|رفتاردرمانی|شناختی.?رفتاری|زوج.?درمانی|خانواده.?درمانی|دلبستگی|رفتار انسان|رفتار طرف مقابل|تحلیل آدم|شناخت آدم|شناخت انسان|احساسات|هیجان|انگیزه|همدلی|ارتباط بین.?فردی|رابطه ناسالم|گسلایتینگ|دست.?کاری روانی|سوگیری شناختی|تصمیم.?گیری|استرس|اضطراب|خشم|اعتمادبه.?نفس|عزت.?نفس|مرزبندی|تعارض|مذاکره|زبان بدن|درک طرف مقابل|چرا این.?طور رفتار|ناراحت|دلگیر|غمگین|دلم گرفته|درد.?دل|تنهایی|تنها هستم|دل.?شکسته|ناامید|بی.?انگیزه|سوگ|فقدان|طلاق|خیانت|ازدواج|زناشویی|مشاوره عاطفی|مشاوره عشقی|مشاوره رابطه|مشکل رابطه|قهر|جدایی|گریه|خودآسیبی|آسیب به خود|خودکشی)/iu.test(message);
     const isHydraulicTopic = /(هیدرولیک|مدار هیدرولیک|پمپ هیدرولیک|شیر کنترل|شیر برقی|سیلندر هیدرولیک|جک هیدرولیک|دبی روغن|فشار روغن|کاویتاسیون|آکومولاتور|پاورپک)/iu.test(message);
+    const isLoaderSupportTopic = /(لودر|لودرسازی|لودرچرخ|ماشین.?آلات سنگین|ماشین.?آلات راه.?سازی|گریدر|بیل مکانیکی|دامپتراک|مینی.?لودر|wheel.?loader|loader|grader|heavy equipment|hajabadi|حاج.?آبادی)/iu.test(message);
+    const isLoaderResearchRequest = /(مشخصات|کاتالوگ|دفترچه|راهنما|استاندارد|قیمت|مقایسه|رقیب|مدل|سریال|قطعه|قطعات|فنی|تحقیق|بررسی|جست.?وجو|گوگل|سرچ|وب.?گردی|آخرین|جدیدترین|بازار|مصرف سوخت|ظرفیت|گارانتی)/iu.test(message);
     const isSportsTopic = /(ورزش|ورزشکار|مربی|تمرین|برنامه تمرینی|بدنسازی|فوتبال|کشتی|بوکس|رزمی|شنا|دوومیدانی|والیبال|بسکتبال|دوچرخه.?سواری|ژیمناستیک|قدرتی|استقامت|ریکاوری|تغذیه|کالری|پروتئین|کربوهیدرات|چربی غذا|وعده غذایی)/iu.test(message);
 
     const promptSection = (startMarker: string, endMarker: string): string => {
@@ -967,12 +970,14 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
 - خروجی را به ترتیب تشخیص، طراحی، فایل‌های تغییرکرده/پچ، روش اجرا، تست‌ها و ریسک‌های باقیمانده ارائه کن. اگر اجرای واقعی یا دسترسی به مخزن نداری، محدودیت را روشن بیان کن.`] : []),
       ...(isAutomotiveTopic ? ["راهنمای تخصصی مهندسی خودرو و تیونینگ: پاسخ را از اصول مکانیکی و داده اندازه‌گیری‌شده بساز؛ ابتدا کد موتور، ECU، سوخت، تغییرات سخت‌افزاری و شرایط استفاده را مشخص کن. بین عیب‌یابی، تعمیر و کالیبراسیون تفاوت بگذار. قبل از پیشنهاد ریمپ، سلامت مکانیکی، فشار سوخت، جرقه، سنسورها و خطاها را بررسی کن. برای AFR از لامبدا و wideband معتبر استفاده کن؛ آوانس را با کنترل ناک معتبر و آزمون کنترل‌شده ارزیابی کن. از اعداد عمومی به‌عنوان نقشه آماده استفاده نکن و مقدار جداول، لقی‌ها، گشتاور بستن و محدودیت‌ها را فقط با داده همان موتور/ECU تعیین کن. تغییرات را مرحله‌ای، با فایل اصلی پشتیبان، لاگ و آزمون قبل/بعد انجام بده. ایمنی، آلایندگی و مقررات محل استفاده را حفظ کن؛ حذف حفاظت‌ها یا پنهان‌کردن خطا را راه‌حل معرفی نکن. اگر داده کافی نیست، سؤال فنی مشخص بپرس و فرض‌ها را آشکار کن."] : []),
       ...(isSportsTopic || isImageRequest ? [sportsNutritionGuidance] : []),
+      ...(isLoaderSupportTopic ? [LOADER_ASSISTANT_GUIDANCE] : []),
     ].filter(Boolean).join("\n\n");
 
     const knowledgeDomains = [
       ...((isCryptoTopic || isTechnicalAnalysisTopic) ? ["cryptocurrency"] : []),
       ...(isPsychologyTopic ? ["psychology"] : []),
       ...((isScienceEngineeringTopic && !isPsychologyTopic && !isCryptoTopic) ? ["science", "engineering"] : []),
+      ...(isLoaderSupportTopic ? ["heavy_equipment", "engineering"] : []),
     ];
     let knowledgeContext = "";
     if (knowledgeDomains.length) {
@@ -990,7 +995,7 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
           const score = queryTerms.reduce((sum: number, term: string) => sum + (haystack.includes(term) ? 1 : 0), 0);
           return { item, score };
         }).sort((a: any, b: any) => b.score - a.score);
-        const selectionLimit = isAutomotiveTopic ? 10 : (isTechnicalAnalysisTopic ? 8 : (isPsychologyTopic ? 8 : (isCryptoTopic ? 7 : 3)));
+        const selectionLimit = (isLoaderSupportTopic || isAutomotiveTopic) ? 10 : (isTechnicalAnalysisTopic ? 8 : (isPsychologyTopic ? 8 : (isCryptoTopic ? 7 : 3)));
         const selected = ranked.slice(0, selectionLimit).map((x: any) => x.item);
         if (selected.length) {
           knowledgeContext = "دانش مرجع مشترک آرش (محتوای آموزشی داخلی؛ جایگزین بررسی اطلاعات روز نیست):\\n" +
@@ -1007,7 +1012,7 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
     // A follow-up such as "explain HHO" must not silently lose the earlier "research this online" intent.
     const recentUserHistory = history.filter((m: any) => m.role === "user").slice(-8);
     const priorResearchRequest = [...recentUserHistory].reverse().find((m: any) => needsWebResearch(String(m.content ?? "")));
-    const shouldSearchWeb = needsWebResearch(message) || isCryptoAssetResearchRequest || Boolean(priorResearchRequest);
+    const shouldSearchWeb = needsWebResearch(message) || isCryptoAssetResearchRequest || Boolean(priorResearchRequest) || (isLoaderSupportTopic && isLoaderResearchRequest);
     const researchQuery = priorResearchRequest
       ? String(priorResearchRequest.content ?? "").slice(0, 350) + "\\nپیگیری فعلی کاربر: " + message.slice(0, 350)
       : (isCryptoAssetResearchRequest
