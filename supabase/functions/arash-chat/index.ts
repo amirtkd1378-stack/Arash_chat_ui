@@ -1121,7 +1121,12 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
           { role: "user", content: message },
         ]
       : [
-          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") + "\\n" + operationalTruthGuidance },
+          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") + "\\n" + operationalTruthGuidance +
+            (shouldSearchWeb && webResearch.sources.length === 0
+              ? "\\nقانون قطعی وب‌گردی: کاربر اطلاعات تازه یا جست‌وجوی وب خواسته اما هیچ منبع قابل‌استفاده‌ای دریافت نشده است. هیچ خبر، قیمت، تاریخ یا واقعیت روز را از حافظه مدل حدس نزن و وانمود نکن جست‌وجو موفق بوده. فقط روشن بگو جست‌وجو انجام شد اما منبع قابل‌استناد به دست نیامد؛ موتور جست‌وجو را در صورت موجود بودن گزارش کن."
+              : shouldSearchWeb
+                ? "\\nقانون وب‌گردی: ادعاهای تازه را فقط بر پایه منابع ضمیمه‌شده مطرح کن. تاریخ انتشار و تعارض منابع را ذکر کن و لینک‌ها را حفظ کن."
+                : "") },
           ...(knowledgeContext ? [{ role: "system", content: knowledgeContext }] : []),
           ...(webResearch.context ? [{ role: "system", content: webResearch.context }] : []),
           ...(marketDataContext ? [{ role: "system", content: marketDataContext }] : []),
@@ -1380,9 +1385,11 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
       model_usage: completion.usage ?? null,
       memory_records_used: memories?.length ?? 0,
       memory_records_saved: memoriesSaved,
+      web_search_attempted: Boolean(webResearch.attempted),
       web_search_used: webResearch.sources.length > 0,
       web_sources_count: webResearch.sources.length,
-      web_search_provider: webResearch.provider ?? null,
+      web_search_provider: webResearch.provider ?? (shouldSearchWeb ? "no_provider_succeeded" : null),
+      web_search_status: !shouldSearchWeb ? "not_requested" : (webResearch.sources.length > 0 ? "sources_found" : "no_usable_sources"),
     });
   } catch (error) {
     console.error("arash-chat error", error instanceof Error ? error.message : "unknown");
