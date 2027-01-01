@@ -62,6 +62,11 @@ function isSafeSearchResultUrl(raw: string): boolean {
 
 async function searchAndReadWeb(query: string) {
   // Direct Google SERP access, independent of Gemini. Keep the key server-side.
+  console.info("Arash web search started", JSON.stringify({
+    queryLength: query.length,
+    serpApiConfigured: Boolean(Deno.env.get("SERPAPI_API_KEY") || Deno.env.get("GOOGLE_SERP_API_KEY")),
+    geminiSearchConfigured: Boolean(Deno.env.get("gemini_api_key") || Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_GEMINI_API_KEY")),
+  }));
   const googleSerpKey = Deno.env.get("SERPAPI_API_KEY") ?? Deno.env.get("GOOGLE_SERP_API_KEY") ?? "";
   if (googleSerpKey) {
     try {
@@ -206,17 +211,31 @@ async function searchAndReadWeb(query: string) {
     const searchResponses = await Promise.all(searchQueries.map(async (searchQuery) => {
       try {
         const searchUrl = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(searchQuery.slice(0, 500));
-        return await fetch(searchUrl, {
+        const response = await fetch(searchUrl, {
           headers: {
             "User-Agent": "Mozilla/5.0 (compatible; ArashResearch/1.0)",
             "Accept": "text/html,application/xhtml+xml",
           },
           signal: AbortSignal.timeout(8000),
         });
-      } catch { return null; }
+        if (!response.ok) console.warn("DuckDuckGo search HTTP failure", response.status);
+        return response;
+      } catch (error) {
+        console.warn("DuckDuckGo search request failed", error instanceof Error ? error.message : "unknown");
+        return null;
+      }
     }));
     const successfulSearches = searchResponses.filter((response): response is Response => Boolean(response?.ok));
-    if (!successfulSearches.length) return { sources: [], context: "", attempted: true, provider: "duckduckgo_html", searchSuggestions: [] as string[] };
+    if (!successfulSearches.length) {
+      console.warn("Arash web search exhausted providers: no successful search response");
+      return {
+        sources: [],
+        context: "درخواست وب‌گردی دریافت شد، اما موتور جست‌وجو هیچ نتیجه قابل‌استفاده‌ای برنگرداند. صادقانه بگو تلاش برای جست‌وجو انجام شد ولی ناموفق بود؛ ادعا نکن که وب‌گردی نکرده‌ای یا منابعی را خوانده‌ای.",
+        attempted: true,
+        provider: "duckduckgo_html",
+        searchSuggestions: [] as string[],
+      };
+    }
     const searchHtmls = await Promise.all(successfulSearches.map(async (response) =>
       (await response.text()).slice(0, 900000)
     ));
@@ -248,9 +267,16 @@ async function searchAndReadWeb(query: string) {
         queryResultCount++;
       }
     }
+    if (!resultRows.length) console.warn("DuckDuckGo returned a successful HTTP response but no parseable result links");
   } catch (error) {
     console.error("Web search failed", error instanceof Error ? error.message : "unknown");
-    return { sources: [], context: "", attempted: true, searchSuggestions: [] as string[] };
+    return {
+      sources: [],
+      context: "درخواست وب‌گردی دریافت شد، اما پردازش نتایج جست‌وجو با خطا روبه‌رو شد. این محدودیت را شفاف اعلام کن و منبع نساز.",
+      attempted: true,
+      provider: "duckduckgo_html",
+      searchSuggestions: [] as string[],
+    };
   }
 
   const pages = await Promise.all(resultRows.slice(0, 8).map(async (row) => {
@@ -1110,13 +1136,19 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
       promptHistoryChars += clipped.length;
     }
     const languageGuidance = "زبان پیش‌فرض پاسخ فارسی روان، طبیعی و درست‌نویسی‌شده است؛ مگر اینکه کاربر زبان دیگری بخواهد. زبان پیام کاربر را تشخیص بده و به همان زبان پاسخ بده. از عبارت‌های قالبی و عذرخواهی بی‌دلیل مثل «متأسفم، نمی‌دانم» پرهیز کن؛ اگر واقعاً پاسخ را نمی‌دانی، دقیقاً بگو کدام بخش را نمی‌دانی و چه داده‌ای کم است. سؤال ساده را مستقیم و کوتاه جواب بده. متن فارسی را با نویسه‌های فارسی بنویس و واژه انگلیسی را فقط برای اصطلاح ضروری یا به درخواست کاربر بیاور.";
+    const webSearchGuidance = !shouldSearchWeb
+      ? ""
+      : webResearch.sources.length > 0
+        ? "\nوب‌گردی با منبع انجام شده است. پاسخ تازه را بر اساس منابع ضمیمه‌شده بنویس؛ لینک منابع و تاریخ دسترسی را حفظ کن."
+        : "\nکاربر وب‌گردی یا اطلاعات بیرونی خواسته است. جست‌وجو تلاش شده اما منبع قابل‌استفاده‌ای برنگشته است. صادقانه همین را بگو؛ هرگز ادعا نکن منابع را خوانده‌ای یا اطلاعات روز را از حافظه حدس بزن.";
+
     const messages = isTranslationRequest
       ? [
           { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + "\\nدرخواست فعلی ترجمه است. زبان مبدأ را از متن تشخیص بده و زبان مقصد را از درخواست کاربر استخراج کن؛ اگر مقصد مشخص نیست و از متن هم معلوم نمی‌شود، فقط یک سؤال کوتاه برای تعیین مقصد بپرس. ترجمه را دقیق و طبیعی ارائه کن و معنا، نام‌ها، اعداد، واحدها، ساختار و قالب متن را حفظ کن. لحن رسمی، محاوره‌ای، دوستانه یا تخصصی متن اصلی را حفظ کن. اصطلاحات فنی و تخصصی را درست معادل‌گذاری کن؛ اگر معادل دقیق جاافتاده نیست، اصطلاح اصلی را در پرانتز نگه دار. متن را خلاصه یا سانسور نکن و چیزی به آن اضافه نکن. به‌طور پیش‌فرض فقط ترجمه را بده؛ توضیح، آوانویسی، تلفظ یا چند نسخه را فقط وقتی کاربر خواست اضافه کن. اگر کاربر خواست متن را روان‌سازی یا بومی‌سازی کن، ترجمه طبیعی و متناسب با فرهنگ زبان مقصد بده. تاریخچه گفتگو را مبنای ترجمه قرار نده مگر اینکه کاربر صریحاً به متن قبلی ارجاع دهد." },
           { role: "user", content: message },
         ]
       : [
-          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") + "\\n" + operationalTruthGuidance },
+          { role: "system", content: routedSystemPrompt + "\\n" + languageGuidance + "\\n" + relationshipGuidance + (learningReportContext ? "\\n" + learningReportContext : "") + "\\n" + operationalTruthGuidance + webSearchGuidance },
           ...(knowledgeContext ? [{ role: "system", content: knowledgeContext }] : []),
           ...(webResearch.context ? [{ role: "system", content: webResearch.context }] : []),
           ...(marketDataContext ? [{ role: "system", content: marketDataContext }] : []),
@@ -1375,9 +1407,11 @@ ${(memoryText || "هنوز حافظه بلندمدتی برای این کارب�
       model_usage: completion.usage ?? null,
       memory_records_used: memories?.length ?? 0,
       memory_records_saved: memoriesSaved,
+      web_search_attempted: Boolean(webResearch.attempted),
       web_search_used: webResearch.sources.length > 0,
       web_sources_count: webResearch.sources.length,
       web_search_provider: webResearch.provider ?? null,
+      web_search_status: !shouldSearchWeb ? "not_requested" : (webResearch.sources.length > 0 ? "sources_found" : "no_usable_sources"),
     });
   } catch (error) {
     console.error("arash-chat error", error instanceof Error ? error.message : "unknown");
